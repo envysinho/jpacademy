@@ -45,9 +45,19 @@ export function ActiveAttentionBar({
           <Text style={styles.chipText}>{duration(minutes)}</Text>
         </View>
       )}
-      <Pressable accessibilityLabel="Ir a la atención activa" accessibilityRole="button" onPress={onOpen}>
+      <Pressable
+        accessibilityLabel="Ir a la atención activa"
+        accessibilityRole="button"
+        onPress={onOpen}
+      >
         {({ pressed }) => (
-          <Raised3D depth={3} faceStyle={styles.button} pressed={pressed} radius={radius.chip} variant="white">
+          <Raised3D
+            depth={3}
+            faceStyle={styles.button}
+            pressed={pressed}
+            radius={radius.chip}
+            variant="white"
+          >
             <Text style={styles.buttonText}>Ir al caso</Text>
             <ArrowRight color={brand.blueDeep} size={16} strokeWidth={2.4} />
           </Raised3D>

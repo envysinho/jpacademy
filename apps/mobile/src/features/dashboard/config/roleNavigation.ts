@@ -56,7 +56,7 @@ export const roleNavigation: Record<DashboardRole, SidebarNavigationItem[]> = {
     { icon: House, key: 'home', label: 'Inicio' },
     { icon: MonitorPlay, key: 'classroom', label: 'Aula en vivo' },
     { icon: UsersRound, key: 'students', label: 'Estudiantes' },
-    { icon: Headset, key: 'attentions', label: 'Atenciones' },
+    { icon: Headset, key: 'attention', label: 'Atenciones' },
     { icon: ClipboardCheck, key: 'evaluations', label: 'Evaluaciones' },
     { icon: ChartColumn, key: 'statistics', label: 'Estadísticas' },
   ],

@@ -54,7 +54,11 @@ Cada una sigue el orden de `HANDOFF.md`.
   - [ ] Responder las preguntas abiertas Q3 y Q4 de `DASHBOARD.md` §9.
   - [x] Sidebar con logo y estética del login (ver `DASHBOARD.md` §0.1).
   - [ ] Conectar los ítems del sidebar a rutas reales de Expo Router (hoy `DashboardScreen` guarda la sección activa en estado local).
-  - [ ] Vistas de docente y administrador (hoy solo hay navegación provisional).
+  - [x] Portal docente visual (prototipo, datos simulados): Inicio, Aula en vivo, Estudiantes, Atenciones (Claude) + Evaluaciones y Estadísticas (Codex). Ver [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md).
+  - [ ] Portal docente: validar en pantalla el flujo «Tomar atención → chat → finalizar» y las vistas apiladas < 760 dp (no verificados visualmente en esta sesión).
+  - [ ] Portal docente (diciembre): asignación de alumnos, FIFO/prioridad, especialidades, transferencias, eventos en tiempo real, chat real, Meet, evidencias reales, métricas definitivas.
+  - [ ] Contrato docente: añadir al contrato compartido el tipo de motivo (`EXPLICIT`/`AI_ESCALATION`), el resultado de la atención y los datos de presentación que hoy viven en `mocks/teacherDemoSeed.ts`; las horas de `takeHelpRequest`/`resolveActiveAttention` son fijas en el servicio demo.
+  - [ ] Vista de administrador (hoy solo navegación provisional).
   - [ ] Migrar los colores fijos de `LoginScreen` a los tokens `brand` (ver [`ESTILO_VISUAL.md`](ESTILO_VISUAL.md) §9).
   - [ ] Revisar contraste del naranja del login (2,8:1, ver `ESTILO_VISUAL.md` §4).
   - [ ] Sustituir icono, splash e icono adaptativo de Expo por la marca.

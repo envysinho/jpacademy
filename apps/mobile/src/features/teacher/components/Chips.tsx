@@ -33,7 +33,10 @@ export function Tag({
       ]}
     >
       {Icon && <Icon color={ink} size={size === 'md' ? 16 : 13} strokeWidth={2.4} />}
-      <Text numberOfLines={1} style={[styles.tagText, size === 'md' && styles.tagTextMd, { color: ink }]}>
+      <Text
+        numberOfLines={1}
+        style={[styles.tagText, size === 'md' && styles.tagTextMd, { color: ink }]}
+      >
         {label}
       </Text>
     </View>
@@ -52,7 +55,13 @@ export function ModalityTag({ short = true, value }: { short?: boolean; value: M
 }
 
 /** Conexión en monocromo (icono + texto opcional). */
-export function ConnectionTag({ showLabel = true, value }: { showLabel?: boolean; value: Connection }) {
+export function ConnectionTag({
+  showLabel = true,
+  value,
+}: {
+  showLabel?: boolean;
+  value: Connection;
+}) {
   const meta = connectionMeta[value];
   const color = value === 'ONLINE' ? colors.text : colors.textMuted;
   return (

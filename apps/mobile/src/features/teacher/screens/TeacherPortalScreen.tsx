@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useAuthSession } from '@/features/auth/AuthSession';
 import { DashboardShell } from '@/features/dashboard/components/DashboardShell';
 import { roleNavigation } from '@/features/dashboard/config/roleNavigation';
 
+import { TeacherPortalSessionProvider } from '../data/TeacherPortalSession';
 import { ActiveAttentionBar } from '../components/ActiveAttentionBar';
 import { PanelState } from '../components/PanelState';
 import { attentionMinutes, pendingRequests, studentById } from '../ui/selectors';
@@ -16,7 +18,9 @@ import {
 import { TeacherPortalDataProvider, useTeacherPortal } from '../ui/TeacherPortalData';
 
 import { Attentions } from './Attentions';
+import { EvaluationsScreen } from './EvaluationsScreen';
 import { LiveClassroom } from './LiveClassroom';
+import { StatisticsScreen } from './StatisticsScreen';
 import { TeacherHome } from './TeacherHome';
 import { TeacherStudents } from './TeacherStudents';
 
@@ -52,7 +56,7 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
   const items = useMemo(
     () =>
       roleNavigation.TEACHER.map((item) =>
-        item.key === 'attentions' ? { ...item, badge: pendingCount } : item,
+        item.key === 'attention' ? { ...item, badge: pendingCount } : item,
       ),
     [pendingCount],
   );
@@ -64,49 +68,63 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
 
   const active = api.activeRequest;
   const activeStudent = studentById(api.students, active?.studentId);
+  // Atenciones abre en la atención activa si existe; si no, en Pendientes.
+  const defaultView = active ? 'active' : 'pending';
   const isInsideActive =
-    entry.section === 'attentions' &&
-    (entry.params.attentionsView ?? 'pending') === 'active';
+    entry.section === 'attention' && (entry.params.attentionsView ?? defaultView) === 'active';
 
   const content = (() => {
-    if (api.loadState === 'loading') return <PanelState kind="loading" title="Cargando datos demo…" />;
+    if (api.loadState === 'loading')
+      return <PanelState kind="loading" title="Cargando datos demo…" />;
     if (api.loadState === 'error') {
       return (
         <PanelState
-          action={{ label: 'Reintentar', onPress: api.reload }}
           kind="error"
-          message="No se pudieron cargar los datos simulados del portal."
+          message="No se pudieron cargar los datos simulados del portal. Cierra sesión y vuelve a entrar."
           title="Algo salió mal"
         />
       );
     }
     switch (entry.section) {
       case 'classroom':
-        return <LiveClassroom key={entry.nonce} navigate={navigate} params={entry.params} {...backProps} />;
+        return (
+          <LiveClassroom
+            key={entry.nonce}
+            navigate={navigate}
+            params={entry.params}
+            {...backProps}
+          />
+        );
       case 'students':
-        return <TeacherStudents key={entry.nonce} navigate={navigate} params={entry.params} {...backProps} />;
-      case 'attentions':
+        return (
+          <TeacherStudents
+            key={entry.nonce}
+            navigate={navigate}
+            params={entry.params}
+            {...backProps}
+          />
+        );
+      case 'attention':
         return (
           <Attentions
             key={entry.nonce}
+            defaultView={defaultView}
             navigate={navigate}
             onViewChange={(view) =>
-              setEntry((current) => ({ ...current, params: { ...current.params, attentionsView: view } }))
+              setEntry((current) => ({
+                ...current,
+                params: { ...current.params, attentionsView: view },
+              }))
             }
             params={entry.params}
             {...backProps}
           />
         );
+      // Módulos de Codex (sin cambios): leen el mismo store compartido.
       case 'evaluations':
+        return <EvaluationsScreen key={entry.nonce} />;
       case 'statistics':
-        // Módulos de Codex: se montan aquí al integrar (no se desarrollan en esta rama).
-        return (
-          <PanelState
-            message="Este módulo lo desarrolla Codex en paralelo y se integrará en esta sección."
-            title={`${sectionLabels[entry.section]} · en integración`}
-            visual={entry.section === 'evaluations' ? 'clipboard' : 'monitor'}
-          />
-        );
+        return <StatisticsScreen key={entry.nonce} />;
       default:
         return <TeacherHome key={entry.nonce} navigate={navigate} />;
     }
@@ -123,7 +141,7 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
       {active && activeStudent && !isInsideActive && api.loadState === 'ready' && (
         <ActiveAttentionBar
           minutes={attentionMinutes(active, api.now)}
-          onOpen={() => navigate('attentions', { attentionsView: 'active' })}
+          onOpen={() => navigate('attention', { attentionsView: 'active' })}
           studentName={activeStudent.name}
           topic={active.topic}
         />
@@ -137,17 +155,15 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
  * Portal docente (prototipo, datos simulados): Inicio, Aula en vivo, Estudiantes, Atenciones,
  * Evaluaciones y Estadísticas. Diseño común para ambas modalidades.
  */
-export function TeacherPortalScreen({
-  displayName = 'Docente',
-  onSignOut,
-}: {
-  displayName?: string;
-  onSignOut: () => void;
-}) {
+export function TeacherPortalScreen({ onSignOut }: { onSignOut: () => void }) {
+  const { session } = useAuthSession();
   return (
-    <TeacherPortalDataProvider displayName={displayName}>
-      <Portal onSignOut={onSignOut} />
-    </TeacherPortalDataProvider>
+    // Store de Codex (fuente de verdad) → adaptador de presentación de la UI.
+    <TeacherPortalSessionProvider>
+      <TeacherPortalDataProvider displayName={session?.displayName ?? 'Docente'}>
+        <Portal onSignOut={onSignOut} />
+      </TeacherPortalDataProvider>
+    </TeacherPortalSessionProvider>
   );
 }
 

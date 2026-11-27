@@ -6,7 +6,12 @@ import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
 import { colors, fontFamily, radius, spacing, status } from '@/theme';
 
-import type { AcademicStatus, HelpRequest, StudentRecord, TimelineEvent } from '../ui/portalContract';
+import type {
+  HelpRequest,
+  SimulableStatus,
+  StudentRecord,
+  TimelineEvent,
+} from '../ui/portalContract';
 import { formatGrade } from '../ui/selectors';
 import { relativeTime } from '../ui/time';
 
@@ -16,15 +21,11 @@ import { activityMeta, statusMeta } from './statusVisuals';
 import { StudentAvatar } from './StudentAvatar';
 import { TimelineList } from './TimelineList';
 
-/** Estados que se pueden simular desde el aula (la atención la gestiona Atenciones). */
-const DEMO_STATUSES: AcademicStatus[] = [
-  'LEARNING',
-  'PRACTICING',
-  'AI_ASSISTANCE',
-  'WAITING_HELP',
-  'NEEDS_INTERVENTION',
-  'IDLE',
-];
+/**
+ * Actividad que se puede simular desde el aula. «Esperando ayuda», «Requiere intervención» y
+ * «En atención» no se simulan: salen de las solicitudes del store compartido.
+ */
+const DEMO_STATUSES: SimulableStatus[] = ['LEARNING', 'PRACTICING', 'AI_ASSISTANCE', 'IDLE'];
 
 function Fact({ label, value, children }: { children?: ReactNode; label: string; value: string }) {
   return (
@@ -53,7 +54,7 @@ export function StudentLivePanel({
   now: string;
   onOpenProfile: () => void;
   onOpenRequest: (request: HelpRequest) => void;
-  onSimulate: (value: AcademicStatus) => void;
+  onSimulate: (value: SimulableStatus) => void;
   request?: HelpRequest;
   seat: string;
   student: StudentRecord;
@@ -61,12 +62,18 @@ export function StudentLivePanel({
   const activity = student.activity;
   const ActivityIcon = activity ? activityMeta[activity.kind].icon : undefined;
   const isReinforcement = student.modality === 'REINFORCEMENT';
+  // Con una solicitud abierta, el estado lo fija la solicitud (no se simula).
+  const statusFromRequest = !!request;
 
   return (
     <Card style={styles.card}>
       <ScrollView contentContainerStyle={styles.scroll} nestedScrollEnabled style={styles.fill}>
         <View style={styles.header}>
-          <StudentAvatar initials={student.initials} size={52} tone={statusMeta[student.status].color} />
+          <StudentAvatar
+            initials={student.initials}
+            size={52}
+            tone={statusMeta[student.status].color}
+          />
           <View style={styles.headerText}>
             <Text numberOfLines={1} style={styles.name}>
               {student.name}
@@ -131,7 +138,11 @@ export function StudentLivePanel({
           </Fact>
           <Fact
             label="Promedio"
-            value={student.average === undefined ? 'Sin evaluaciones' : `${formatGrade(student.average)} / 20`}
+            value={
+              student.average === undefined
+                ? 'Sin evaluaciones'
+                : `${formatGrade(student.average)} / 20`
+            }
           />
           <Fact
             label="Intentos"
@@ -153,6 +164,11 @@ export function StudentLivePanel({
             <FlaskConical color={colors.textMuted} size={14} strokeWidth={2.2} />
             <Text style={styles.demoTitle}>Control demo · no es telemetría real</Text>
           </View>
+          {statusFromRequest && (
+            <Text style={styles.muted}>
+              El estado de ayuda viene de su solicitud; se actualiza al atenderla.
+            </Text>
+          )}
           <View style={styles.demoOptions}>
             {DEMO_STATUSES.map((value) => {
               const meta = statusMeta[value];
@@ -162,12 +178,16 @@ export function StudentLivePanel({
                   key={value}
                   accessibilityLabel={`Simular estado: ${meta.label}`}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: isActive, disabled: student.status === 'IN_ATTENTION' }}
-                  disabled={student.status === 'IN_ATTENTION'}
+                  accessibilityState={{ disabled: statusFromRequest, selected: isActive }}
+                  disabled={statusFromRequest}
                   onPress={() => onSimulate(value)}
                   style={[
                     styles.demoOption,
-                    isActive && { backgroundColor: status[meta.color].soft, borderColor: status[meta.color].base },
+                    statusFromRequest && styles.demoOptionDisabled,
+                    isActive && {
+                      backgroundColor: status[meta.color].soft,
+                      borderColor: status[meta.color].base,
+                    },
                   ]}
                 >
                   <meta.icon color={status[meta.color].ink} size={14} strokeWidth={2.4} />
@@ -180,7 +200,12 @@ export function StudentLivePanel({
       </ScrollView>
 
       <View style={styles.actions}>
-        <ActionButton icon={UserRound} label="Ver expediente" onPress={onOpenProfile} style={styles.fill} />
+        <ActionButton
+          icon={UserRound}
+          label="Ver expediente"
+          onPress={onOpenProfile}
+          style={styles.fill}
+        />
         {request && (
           <ActionButton
             icon={request.status === 'ACTIVE' ? Headset : ArrowRight}
@@ -259,6 +284,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 10,
   },
+  demoOptionDisabled: { opacity: 0.45 },
   demoOptionText: { color: colors.text, fontFamily: fontFamily.medium, fontSize: 12 },
   actions: { flexDirection: 'row', gap: spacing.sm },
 });

@@ -207,3 +207,45 @@ Regla del bloque de marca: el subtítulo se ajusta para que **termine a la misma
 - `MathBackground.tsx` usa hexadecimales fijos (degradado, resplandores); `LoginScreen.tsx` ya usa los tokens.
 - Retirar o reasignar `colors.primary*` del scaffold.
 - Contraste del naranja en el login (§4).
+
+## 10. Portal docente (2026-11-27)
+
+El docente **monitorea y atiende**; no se le motiva como al alumno. Misma marca y mismo shell, pero un área de trabajo **sobria y operativa**. Código: `features/teacher/` · detalle de módulos en [PORTAL_DOCENTE](PORTAL_DOCENTE.md).
+
+| Elemento | Alumno | Docente |
+| --- | --- | --- |
+| Sidebar | Degradado azul + iconos arcilla 3D | Mismo degradado; iconos **Lucide**; contador en Atenciones (`badge`, blanco con texto `blueDeep`; `blueSoft` en el ítem activo) |
+| Fondo, tarjetas, radios, sombras, Inter | §2, §6 | Igual |
+| `SoftScene` + `Clay3DIcon` | En casi toda superficie de color | **Solo en estados vacíos y de error** (`PanelState`) |
+| `Raised3D` | Casi todos los botones | Acciones (`ActionButton`: `primary` = una acción principal por zona, `white` = secundaria), carpetas del aula, volver y enviar. Filas y chips planos |
+| Gamificación (racha, trofeos, ranking, dorado) | Sí | **No** |
+| Cifras | 34–40 | 28 extrabold (`MetricTile`) |
+| Densidad | Un viewport, filas que no caben se ocultan (`FitList`) | Padding de tarjeta 16; listas con **scroll interno**; **nunca se ocultan filas** (un alumno que requiere intervención no puede quedar fuera de vista) |
+| Superficie azul en el área de trabajo | Una tarjeta destacada por vista | Solo la **barra «Atención activa»** (`ActiveAttentionBar`), persistente en todas las secciones salvo dentro de la propia atención |
+| Naranja | Acción principal y avance | No se usa como acción (las acciones van en azul); el naranja del escudo marca «Esperando ayuda» |
+
+### 10.1 Estados académicos (`theme.status`)
+
+Grupo de tokens **separado de `categories`** (materias). Siempre color + icono + etiqueta (`StatusChip`); el rojo indica una situación, nunca el valor del alumno.
+
+| Estado | Token | Icono Lucide |
+| --- | --- | --- |
+| Aprendiendo | `status.learning` (= `categories.green`) | `BookOpen` |
+| Practicando | `status.practicing` (= `categories.blue`) | `PencilLine` |
+| Consultando IA | `status.ai` — `#7C3AED` / `#F1EAFE` / ink `#6D28D9` (nuevo) | `Sparkles` |
+| Esperando ayuda | `status.waiting` (= `categories.orange`) | `Hand` |
+| Requiere intervención | `status.intervention` (= `categories.red`) | `CircleAlert` |
+| En atención | `status.attention` — `#0D9488` / `#E3F5F3` / ink `#0F766E` (nuevo) | `Headset` |
+| Inactivo | `status.idle` — `#94A3B8` / `#F1F5F9` / ink `#475569` (nuevo) | `Pause` |
+
+Los `ink` sobre su `soft` superan 4,5:1. **Conexión** es otra dimensión y va en **monocromo**: `Wifi` (texto), `WifiOff` / `CircleHelp` (atenuado).
+
+### 10.2 Patrones docentes
+
+- **Cabecera de vista** (`ScreenHeader`): título 22 bold, subtítulo 13 atenuado, volver `Raised3D` blanco con «Desde {módulo}» cuando se llega desde otro módulo; a la derecha, marca `DemoTag` (matraz + texto) en todo lo simulado.
+- **Indicador** (`MetricTile`): tarjeta blanca, icono en cuadro `soft` del tono, etiqueta 13, cifra 28, pie con unidad/alcance. Como selector: borde 2 dp + barra inferior 4 dp en `ink`. Etiquetas y pies a dos líneas, sin truncar.
+- **Fila de lista** (`StudentRow`): avatar con iniciales (aro del color de estado), nombre 15 semibold, meta 12; seleccionada = `blueSoft` + borde `blue` 2 dp (sin escena).
+- **Plano del aula** (`ClassroomPlan`): vista superior 2D; «Frente del aula» en píldora `track`; carpetas = `Raised3D white` (canto 4 dp) con dos asientos `soft` del estado; asiento libre = borde discontinuo + `Armchair`; seleccionado = borde `blue` 2 dp + sombra. Leyenda con contador por estado y conexión.
+- **Control demo**: recuadro con borde discontinuo y «Control demo · no es telemetría real».
+- **Chat docente** (`ChatBubble`): docente a la derecha en `blueSoft`, alumno/IA a la izquierda en blanco con sombra, mensajes del sistema en píldora `track`.
+- **Avisos** (`Notice`): fondo `soft` + icono `Info` en `ink` (`waiting` para bloqueos como «ya tienes una atención activa»).

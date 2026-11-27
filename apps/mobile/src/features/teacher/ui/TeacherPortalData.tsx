@@ -1,12 +1,12 @@
 /**
- * Punto único por el que la UI del portal docente lee y modifica el estado demo.
+ * Adaptador de la UI del portal docente sobre el store de Codex.
  *
- * STUB TEMPORAL (Claude): mientras Codex no publique su store (`features/teacher/data/`), este
- * proveedor guarda los datos ficticios de `devFixtures.ts` en memoria. Al integrar, el cuerpo
- * de `TeacherPortalDataProvider`/`useTeacherPortal` delega en el store de Codex y se borran
- * este stub y `devFixtures.ts` (docs/PORTAL_DOCENTE.md §3). Las pantallas no cambian.
- *
- * Nada se envía fuera del dispositivo: no hay API, WebSockets, IA ni Meet.
+ * - Dominio (alumnado, solicitudes, evaluaciones y la regla de **una sola atención activa**):
+ *   `useTeacherPortalSession()` + `mockTeacherPortalService` (Codex). No hay un store rival.
+ * - Presentación (aulas, perfiles, detalle de solicitudes, historial, asesorías): semilla
+ *   `mocks/teacherDemoSeed.ts`, combinada por id.
+ * - Solo en la sesión visual: chat demo, resultado de la atención, disponibilidad y el control
+ *   demo de actividad del aula. Nada sale del dispositivo (sin API, WebSockets, IA ni Meet).
  */
 import {
   createContext,
@@ -14,25 +14,32 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
 
+import type { TeacherPortalSnapshot } from '@academy/shared';
+
+import { ActiveAttentionExistsError } from '../data/mockTeacherPortalService';
+import { useTeacherPortalSession } from '../data/TeacherPortalSession';
 import {
   appointmentsSeed,
   classroomsSeed,
   DEMO_NOW,
-  requestsSeed,
-  studentsSeed,
+  outcomesSeed,
+  requestDetailsSeed,
+  studentProfilesSeed,
   timelineSeed,
-} from './devFixtures';
+} from '../mocks/teacherDemoSeed';
+
 import type {
   AcademicStatus,
   AttentionOutcome,
   ChatLine,
   HelpRequest,
-  LoadState,
+  RequestDetail,
+  SimulableStatus,
+  StudentProfile,
   StudentRecord,
   TakeRequestResult,
   TeacherPortalApi,
@@ -40,10 +47,60 @@ import type {
 } from './portalContract';
 import { toAcademyIso } from './time';
 
+/** Id del docente de la cuenta demo (`teacher.demo`). */
+export const DEMO_TEACHER_ID = 'demo-teacher';
+
 const Context = createContext<TeacherPortalApi | null>(null);
 
-/** Simula una carga breve para poder ver el estado «Cargando». */
-const LOAD_MS = 450;
+const EMPTY_PROFILE: StudentProfile = {
+  initials: '?',
+  observations: { difficulties: [], strengths: [] },
+  pendingTasks: [],
+  summary: 'Sin resumen disponible.',
+};
+
+const EMPTY_DETAIL: RequestDetail = {
+  aiConversation: [],
+  evidence: [],
+  reasonKind: 'EXPLICIT',
+  subject: 'Sin materia',
+  task: { statement: 'Sin enunciado disponible.', title: 'Solicitud de ayuda' },
+};
+
+function toUiRequests(
+  snapshot: TeacherPortalSnapshot,
+  outcomes: Record<string, AttentionOutcome>,
+): HelpRequest[] {
+  return snapshot.helpRequests.map((request) => ({
+    ...(requestDetailsSeed[request.id] ?? EMPTY_DETAIL),
+    createdAt: request.createdAt,
+    id: request.id,
+    outcome: request.status === 'RESOLVED' ? (outcomes[request.id] ?? 'RESOLVED') : undefined,
+    reasonText: request.reason,
+    resolvedAt: request.resolvedAt,
+    startedAt: request.startedAt,
+    status: request.status,
+    studentId: request.studentId,
+    summary: request.resolutionSummary,
+    teacherId: request.teacherId,
+    topic: request.topic,
+  }));
+}
+
+/** Estado que ve el docente: la ayuda sale de las solicitudes; si no, de la actividad. */
+function deriveStatus(
+  activity: TeacherPortalSnapshot['students'][number]['activity'],
+  requests: HelpRequest[],
+  studentId: string,
+): AcademicStatus {
+  const open = requests.filter(
+    (request) => request.studentId === studentId && request.status !== 'RESOLVED',
+  );
+  if (open.some((request) => request.status === 'ACTIVE')) return 'IN_ATTENTION';
+  if (open.some((request) => request.reasonKind === 'AI_ESCALATION')) return 'NEEDS_INTERVENTION';
+  if (open.length) return 'WAITING_HELP';
+  return activity === 'UNKNOWN' ? 'IDLE' : activity;
+}
 
 export function TeacherPortalDataProvider({
   children,
@@ -52,150 +109,165 @@ export function TeacherPortalDataProvider({
   children: ReactNode;
   displayName: string;
 }) {
+  const session = useTeacherPortalSession();
   // Reloj demo: parte de DEMO_NOW y avanza con el tiempo real.
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(DEMO_NOW);
-  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [available, setAvailable] = useState(true);
-  const [students, setStudents] = useState<StudentRecord[]>(studentsSeed);
-  const [timeline, setTimeline] = useState<TimelineEvent[]>(timelineSeed);
   const [messages, setMessages] = useState<Record<string, ChatLine[]>>({});
-  const [requests, setRequests] = useState<HelpRequest[]>(requestsSeed);
-  // Copia síncrona para aplicar la regla de atención única sin carreras entre pantallas.
-  const requestsRef = useRef(requests);
-
-  useEffect(() => {
-    const tick = () => setNow(toAcademyIso(Date.parse(DEMO_NOW) + (Date.now() - startedAt)));
-    const interval = setInterval(tick, 30_000);
-    return () => clearInterval(interval);
-  }, [startedAt]);
-
-  useEffect(() => {
-    if (loadState !== 'loading') return;
-    const timer = setTimeout(() => setLoadState('ready'), LOAD_MS);
-    return () => clearTimeout(timer);
-  }, [loadState]);
+  const [outcomes, setOutcomes] = useState<Record<string, AttentionOutcome>>(outcomesSeed);
+  const [activityOverrides, setActivityOverrides] = useState<Record<string, SimulableStatus>>({});
+  const [extraEvents, setExtraEvents] = useState<TimelineEvent[]>([]);
 
   const currentIso = useCallback(
     () => toAcademyIso(Date.parse(DEMO_NOW) + (Date.now() - startedAt)),
     [startedAt],
   );
 
-  const commitRequests = useCallback((next: HelpRequest[]) => {
-    requestsRef.current = next;
-    setRequests(next);
-  }, []);
+  useEffect(() => {
+    const interval = setInterval(() => setNow(currentIso()), 30_000);
+    return () => clearInterval(interval);
+  }, [currentIso]);
 
-  const setStudentStatus = useCallback((studentId: string, status: AcademicStatus) => {
-    setStudents((current) =>
-      current.map((student) => (student.id === studentId ? { ...student, status } : student)),
-    );
-  }, []);
+  const snapshot = session.snapshot;
+  const requests = useMemo(
+    () => (snapshot ? toUiRequests(snapshot, outcomes) : []),
+    [outcomes, snapshot],
+  );
+
+  const students = useMemo<StudentRecord[]>(
+    () =>
+      (snapshot?.students ?? []).map((student) => ({
+        ...(studentProfilesSeed[student.id] ?? EMPTY_PROFILE),
+        average: student.average,
+        classroomId: student.classroomId,
+        connection: student.connection,
+        curricularProgress: student.curricularProgress,
+        id: student.id,
+        lastActivityAt: student.lastActivityAt,
+        modality: student.modality,
+        name: student.name,
+        seatId: student.seatId,
+        status: deriveStatus(
+          activityOverrides[student.id] ?? student.activity,
+          requests,
+          student.id,
+        ),
+        topic: student.topic,
+      })),
+    [activityOverrides, requests, snapshot],
+  );
+
+  const activeRequest = requests.find((request) => request.status === 'ACTIVE');
 
   const takeRequest = useCallback(
-    (requestId: string): TakeRequestResult => {
-      const current = requestsRef.current;
-      if (current.some((request) => request.status === 'ACTIVE')) {
-        return { ok: false, reason: 'ACTIVE_EXISTS' };
-      }
-      const request = current.find((item) => item.id === requestId);
+    async (requestId: string): Promise<TakeRequestResult> => {
+      const request = requests.find((item) => item.id === requestId);
       if (!request || request.status !== 'PENDING') return { ok: false, reason: 'NOT_PENDING' };
-
+      try {
+        // El servicio rechaza una segunda atención activa (no depende de la UI).
+        await session.takeHelpRequest(requestId, DEMO_TEACHER_ID);
+      } catch (cause: unknown) {
+        return {
+          ok: false,
+          reason: cause instanceof ActiveAttentionExistsError ? 'ACTIVE_EXISTS' : 'FAILED',
+        };
+      }
       const at = currentIso();
-      commitRequests(
-        current.map((item) =>
-          item.id === requestId
-            ? { ...item, startedAt: at, status: 'ACTIVE', teacherId: 'demo-teacher' }
-            : item,
-        ),
-      );
-      setStudentStatus(request.studentId, 'IN_ATTENTION');
       setMessages((threads) => ({
         ...threads,
         [requestId]: threads[requestId] ?? [
           { at, from: 'system', id: `${requestId}-start`, text: 'Atención iniciada (demo).' },
-          { at: request.createdAt, from: 'student', id: `${requestId}-q`, text: request.reasonText },
+          {
+            at: request.createdAt,
+            from: 'student',
+            id: `${requestId}-q`,
+            text: request.reasonText,
+          },
         ],
       }));
       return { ok: true };
     },
-    [commitRequests, currentIso, setStudentStatus],
+    [currentIso, requests, session],
   );
 
   const finishActive = useCallback(
-    ({ outcome, summary }: { outcome: AttentionOutcome; summary?: string }) => {
-      const current = requestsRef.current;
-      const active = current.find((request) => request.status === 'ACTIVE');
-      if (!active) return;
-      const at = currentIso();
-      commitRequests(
-        current.map((item) =>
-          item.id === active.id
-            ? { ...item, outcome, resolvedAt: at, status: 'RESOLVED', summary: summary?.trim() || undefined }
-            : item,
-        ),
-      );
-      setStudentStatus(active.studentId, 'PRACTICING');
-      setTimeline((events) => [
+    async ({ outcome, summary }: { outcome: AttentionOutcome; summary?: string }) => {
+      if (!activeRequest) return false;
+      try {
+        await session.resolveActiveAttention(activeRequest.id, summary);
+      } catch {
+        return false;
+      }
+      setOutcomes((current) => ({ ...current, [activeRequest.id]: outcome }));
+      setExtraEvents((events) => [
         {
-          at,
-          detail: active.topic,
-          id: `ev-${active.id}-end`,
+          at: currentIso(),
+          detail: activeRequest.topic,
+          id: `ev-${activeRequest.id}-end`,
           kind: 'ATTENTION',
-          studentId: active.studentId,
+          studentId: activeRequest.studentId,
           title: 'Atención docente finalizada',
         },
         ...events,
       ]);
+      return true;
     },
-    [commitRequests, currentIso, setStudentStatus],
+    [activeRequest, currentIso, session],
   );
 
   const sendMessage = useCallback(
     (requestId: string, text: string) => {
       const value = text.trim();
       if (!value) return;
-      const at = currentIso();
       setMessages((threads) => ({
         ...threads,
         [requestId]: [
           ...(threads[requestId] ?? []),
-          { at, from: 'teacher', id: `${requestId}-${Date.now()}`, text: value },
+          { at: currentIso(), from: 'teacher', id: `${requestId}-${Date.now()}`, text: value },
         ],
       }));
     },
     [currentIso],
   );
 
+  const setStudentActivity = useCallback((studentId: string, status: SimulableStatus) => {
+    setActivityOverrides((current) => ({ ...current, [studentId]: status }));
+  }, []);
+
+  const timeline = useMemo(() => [...extraEvents, ...timelineSeed], [extraEvents]);
+
   const api = useMemo<TeacherPortalApi>(
     () => ({
-      activeRequest: requests.find((request) => request.status === 'ACTIVE'),
+      activeRequest,
       appointments: appointmentsSeed,
       classrooms: classroomsSeed,
+      evaluations: snapshot?.evaluations ?? [],
       finishActive,
-      loadState,
+      loadState: session.isLoading ? 'loading' : snapshot ? 'ready' : 'error',
       messages,
       now,
-      reload: () => setLoadState('loading'),
       requests,
       sendMessage,
       setAvailable,
-      setStudentStatus,
+      setStudentActivity,
       students,
       takeRequest,
-      teacher: { available, displayName, id: 'demo-teacher' },
+      teacher: { available, displayName, id: DEMO_TEACHER_ID },
       timeline,
     }),
     [
+      activeRequest,
       available,
       displayName,
       finishActive,
-      loadState,
       messages,
       now,
       requests,
       sendMessage,
-      setStudentStatus,
+      session.isLoading,
+      setStudentActivity,
+      snapshot,
       students,
       takeRequest,
       timeline,

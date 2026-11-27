@@ -1,7 +1,16 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { brand, colors, fontFamily, radius, shadows, spacing, status, type StatusColor } from '@/theme';
+import {
+  brand,
+  colors,
+  fontFamily,
+  radius,
+  shadows,
+  spacing,
+  status,
+  type StatusColor,
+} from '@/theme';
 
 /**
  * Indicador compacto del portal docente: tarjeta blanca (sin escena 3D), icono en cuadro
@@ -26,7 +35,9 @@ export function MetricTile({
   tone?: StatusColor;
   value: number | string;
 }) {
-  const palette = tone ? status[tone] : { base: brand.blue, ink: brand.blueDeep, soft: brand.blueSoft };
+  const palette = tone
+    ? status[tone]
+    : { base: brand.blue, ink: brand.blueDeep, soft: brand.blueSoft };
   const isSelectable = selected !== undefined;
 
   return (
@@ -48,14 +59,15 @@ export function MetricTile({
         <Icon color={palette.ink} size={20} strokeWidth={2.2} />
       </View>
       <View style={styles.text}>
-        <Text numberOfLines={1} style={styles.label}>
+        {/* Sin truncar (ESTILO_VISUAL §6.1): con el sidebar desplegado pasa a dos líneas. */}
+        <Text numberOfLines={2} style={styles.label}>
           {label}
         </Text>
         <Text numberOfLines={1} style={styles.value}>
           {value}
         </Text>
         <View style={styles.captionRow}>
-          <Text numberOfLines={1} style={styles.caption}>
+          <Text numberOfLines={2} style={styles.caption}>
             {caption}
           </Text>
           {onPress && !isSelectable && (

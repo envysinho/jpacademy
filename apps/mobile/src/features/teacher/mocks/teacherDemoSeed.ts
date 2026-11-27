@@ -1,29 +1,40 @@
 /**
- * STUB TEMPORAL (Claude) — datos ficticios para diseñar el portal docente mientras Codex
- * publica sus mocks en `features/teacher/mocks/`. Se borra al integrar (docs/PORTAL_DOCENTE.md
- * §3). Nombres inventados; ningún dato corresponde a menores reales.
+ * Semilla demo del portal docente (datos ficticios; ningún dato corresponde a menores reales).
+ *
+ * - `teacherDemoSnapshot`: estado de dominio con la forma de `@academy/shared`
+ *   (`TeacherPortalSnapshot`). Lo carga el servicio local de Codex
+ *   (`data/mockTeacherPortalService.ts`), que es la única fuente de verdad del portal.
+ * - El resto (aulas, perfiles, detalle de solicitudes, historial y asesorías) son datos de
+ *   presentación que la UI combina por id. Ver docs/PORTAL_DOCENTE.md §3.
  */
+import type { Evaluation, StudentSummary, TeacherPortalSnapshot } from '@academy/shared';
+
 import type { CourseColor, CourseIcon } from '@/features/dashboard/mocks/studentCourses';
 
 import type {
   AcademicStatus,
   ActivityKind,
   Appointment,
+  AttentionOutcome,
   ChatLine,
   Classroom,
   Connection,
   Desk,
   HelpRequest,
   Modality,
-  StudentRecord,
-  StudentTaskRecord,
+  PendingTask,
+  RequestDetail,
+  StudentProfile,
   TimelineEvent,
   TimelineKind,
-} from './portalContract';
-import { toAcademyIso } from './time';
+} from '../ui/portalContract';
+import { toAcademyIso } from '../ui/time';
 
-/** Reloj demo: viernes 27 de noviembre de 2026, 10:30 (hora de la academia). */
-export const DEMO_NOW = '2026-11-27T10:30:00-05:00';
+/**
+ * Reloj demo: viernes 27 de noviembre de 2026, 09:30 en la academia (14:30 UTC), alineado con
+ * las horas fijas que usa el servicio local al tomar una atención.
+ */
+export const DEMO_NOW = '2026-11-27T09:30:00-05:00';
 const NOW_MS = Date.parse(DEMO_NOW);
 /** Fecha ISO de hace `minutes` minutos respecto al reloj demo. */
 const ago = (minutes: number) => toAcademyIso(NOW_MS - minutes * 60_000);
@@ -373,14 +384,15 @@ const initialsOf = (name: string) =>
     .toUpperCase();
 
 /** Cursos de ejemplo de reforzamiento: la materia actual y dos más. */
-function coursesFor(seed: Seed): StudentRecord['courses'] {
+function coursesFor(seed: Seed): StudentProfile['courses'] {
   const subjects = [
     seed.subject ?? 'Matemática',
     ...['Comunicación', 'Matemática', 'Inglés'].filter((item) => item !== seed.subject),
   ].slice(0, 3);
   const base = seed.progress ?? 30;
   return subjects.map((subject, index) => ({
-    average: index === 2 ? undefined : seed.average === undefined ? undefined : seed.average + index,
+    average:
+      index === 2 ? undefined : seed.average === undefined ? undefined : seed.average + index,
     ...SUBJECT_VISUAL[subject],
     id: `${seed.id}-c${index}`,
     progress: Math.max(0, Math.min(100, base - index * 17)),
@@ -389,42 +401,22 @@ function coursesFor(seed: Seed): StudentRecord['courses'] {
   }));
 }
 
-function tasksFor(seed: Seed): StudentTaskRecord[] {
+function pendingTasksFor(seed: Seed): PendingTask[] {
   const subject = seed.subject ?? 'Matemática';
-  const tasks: StudentTaskRecord[] = [
+  const tasks: PendingTask[] = [
     {
       attemptsUsed: seed.attempts?.[0],
       date: ago(60),
       id: `${seed.id}-t1`,
       status: 'PENDING',
       subject,
-      title: seed.modality === R ? `Práctica: ${seed.topic ?? subject}` : `Tarea del colegio de ${subject}`,
+      title:
+        seed.modality === R
+          ? `Práctica: ${seed.topic ?? subject}`
+          : `Tarea del colegio de ${subject}`,
     },
   ];
-  if (seed.average !== undefined) {
-    tasks.push(
-      {
-        attemptsUsed: 1,
-        date: ago(26 * 60),
-        grade: Math.min(20, seed.average + 1),
-        gradedBy: 'AI',
-        id: `${seed.id}-t2`,
-        status: 'GRADED',
-        subject,
-        title: seed.modality === R ? 'Evaluación de unidad 2' : 'Práctica de apoyo',
-      },
-      {
-        attemptsUsed: 2,
-        date: ago(3 * 24 * 60),
-        grade: Math.max(0, seed.average - 1),
-        gradedBy: seed.id === 's04' ? 'TEACHER' : 'AI',
-        id: `${seed.id}-t3`,
-        status: 'GRADED',
-        subject,
-        title: seed.modality === R ? 'Práctica: repaso de unidad 1' : 'Práctica de refuerzo',
-      },
-    );
-  } else {
+  if (seed.average === undefined) {
     tasks.push({
       date: ago(2 * 24 * 60),
       id: `${seed.id}-t2`,
@@ -436,7 +428,67 @@ function tasksFor(seed: Seed): StudentTaskRecord[] {
   return tasks;
 }
 
-const OBSERVATIONS: Record<string, StudentRecord['observations']> = {
+/** Alumnos con revisión docente solicitada (casos que requieren intervención). */
+const REVIEW_REQUESTED = new Set(['s04', 's10', 's17']);
+
+const clampGrade = (value: number) => Math.max(0, Math.min(20, value));
+
+/** Dos evaluaciones de práctica por alumno con notas; la media coincide con su promedio. */
+function evaluationsFor(seed: Seed): Evaluation[] {
+  if (seed.average === undefined) return [];
+  const subject = seed.subject ?? 'Matemática';
+  const topic = seed.topic ?? 'Repaso';
+  const isSchool = seed.modality === S;
+  const recent = clampGrade(seed.average + 1);
+  const older = clampGrade(seed.average - 1);
+  const corrected = seed.id === 's04';
+  return [
+    {
+      aiFeedback:
+        recent >= 14
+          ? 'Procedimiento correcto y ordenado; justifica mejor el último paso.'
+          : 'Identifica el planteamiento, pero hay errores en la resolución. Revisa los signos.',
+      aiGrade: recent,
+      attemptCount: Math.max(1, seed.attempts?.[0] ?? 1),
+      corrections: [],
+      effectiveGrade: recent,
+      evidenceLabel: `${isSchool ? 'Foto de la tarea' : 'Hoja de resolución'} · evidencia simulada`,
+      id: `ev-${seed.id}-1`,
+      status: REVIEW_REQUESTED.has(seed.id) ? 'REVIEW_REQUESTED' : 'AI_GRADED',
+      studentId: seed.id,
+      submittedAt: ago(26 * 60),
+      taskId: `${seed.id}-task-1`,
+      title: isSchool ? `Práctica de apoyo: ${topic}` : `Evaluación: ${topic}`,
+      topic: `${subject} · ${topic}`,
+    },
+    {
+      aiFeedback: 'Resuelve la mayoría de los ejercicios; repasa los casos con más pasos.',
+      aiGrade: corrected ? older - 1 : older,
+      attemptCount: 2,
+      corrections: corrected
+        ? [
+            {
+              at: ago(3 * 24 * 60 - 30),
+              grade: older,
+              reason: 'Se acreditó el procedimiento mostrado en la evidencia.',
+              teacherId: 'demo-teacher',
+            },
+          ]
+        : [],
+      effectiveGrade: older,
+      evidenceLabel: 'Ejercicios resueltos · evidencia simulada',
+      id: `ev-${seed.id}-2`,
+      status: corrected ? 'TEACHER_CORRECTED' : 'AI_GRADED',
+      studentId: seed.id,
+      submittedAt: ago(3 * 24 * 60),
+      taskId: `${seed.id}-task-2`,
+      title: isSchool ? 'Práctica de refuerzo' : 'Práctica: repaso de unidad',
+      topic: `${subject} · Repaso`,
+    },
+  ];
+}
+
+const OBSERVATIONS: Record<string, StudentProfile['observations']> = {
   s02: {
     difficulties: ['Despejar la incógnita cuando aparece en ambos miembros (3 tareas de ejemplo).'],
     strengths: ['Plantea bien la ecuación a partir del enunciado.'],
@@ -451,53 +503,102 @@ const OBSERVATIONS: Record<string, StudentRecord['observations']> = {
   },
 };
 
-export const studentsSeed: StudentRecord[] = seeds.map((seed) => ({
-  activity: seed.activity && {
-    kind: seed.activity[0],
-    label: seed.activity[1],
-    videoProgress: seed.activity[2],
-  },
-  attempts: seed.attempts && { max: seed.attempts[1], used: seed.attempts[0] },
-  average: seed.average,
+/** Actividad del contrato: lo que hace el alumno (la ayuda se deriva de sus solicitudes). */
+function domainActivity(seed: Seed): StudentSummary['activity'] {
+  switch (seed.status) {
+    case 'LEARNING':
+    case 'PRACTICING':
+    case 'AI_ASSISTANCE':
+    case 'IDLE':
+      return seed.status;
+    default:
+      return seed.activity?.[0] === 'AI_CHAT' ? 'AI_ASSISTANCE' : 'PRACTICING';
+  }
+}
+
+const evaluationsSeed: Evaluation[] = seeds.flatMap(evaluationsFor);
+
+function averageOf(studentId: string) {
+  const grades = evaluationsSeed
+    .filter((item) => item.studentId === studentId && item.effectiveGrade !== undefined)
+    .map((item) => item.effectiveGrade ?? 0);
+  return grades.length ? grades.reduce((sum, value) => sum + value, 0) / grades.length : undefined;
+}
+
+const studentsDomain: StudentSummary[] = seeds.map((seed) => ({
+  activity: domainActivity(seed),
+  average: averageOf(seed.id),
   classroomId: seed.room === 'A' ? 'room-a' : 'room-b',
   connection: seed.connection ?? 'ONLINE',
-  courses: seed.modality === R ? coursesFor(seed) : undefined,
   curricularProgress: seed.modality === R ? seed.progress : undefined,
   id: seed.id,
-  initials: initialsOf(seed.name),
   lastActivityAt: seed.minutesAgo === undefined ? undefined : ago(seed.minutesAgo),
   modality: seed.modality,
   name: seed.name,
-  observations: OBSERVATIONS[seed.id] ?? {
-    difficulties:
-      seed.average !== undefined && seed.average < 13
-        ? [`Resultados por debajo de 13 en ${seed.subject ?? 'la materia actual'} (datos de ejemplo).`]
-        : [],
-    strengths:
-      seed.average !== undefined && seed.average >= 15
-        ? [`Buen desempeño sostenido en ${seed.subject ?? 'sus prácticas'}.`]
-        : [],
-  },
-  schoolTopics:
-    seed.modality === S
-      ? [
-          ...(seed.topic
-            ? [{ lastAt: ago(seed.minutesAgo ?? 30), sessions: 3, subject: seed.subject ?? '', topic: seed.topic }]
-            : []),
-          { lastAt: ago(2 * 24 * 60), sessions: 2, subject: 'Comunicación', topic: 'Comprensión de textos' },
-          { lastAt: ago(5 * 24 * 60), sessions: 1, subject: 'Matemática', topic: 'Operaciones combinadas' },
-        ]
-      : undefined,
   seatId: `${seed.room}-${seed.seat}`,
-  status: seed.status,
-  subject: seed.subject,
-  summary:
-    seed.modality === R
-      ? `Ruta de reforzamiento en ${seed.subject ?? 'curso'}: avance del ${seed.progress ?? 0} % del curso actual.`
-      : 'Acompañamiento escolar: trae tareas del colegio y practica los temas consultados.',
-  tasks: tasksFor(seed),
   topic: seed.topic,
 }));
+
+export const studentProfilesSeed: Record<string, StudentProfile> = Object.fromEntries(
+  seeds.map((seed): [string, StudentProfile] => [
+    seed.id,
+    {
+      activity: seed.activity && {
+        kind: seed.activity[0],
+        label: seed.activity[1],
+        videoProgress: seed.activity[2],
+      },
+      attempts: seed.attempts && { max: seed.attempts[1], used: seed.attempts[0] },
+      courses: seed.modality === R ? coursesFor(seed) : undefined,
+      initials: initialsOf(seed.name),
+      observations: OBSERVATIONS[seed.id] ?? {
+        difficulties:
+          seed.average !== undefined && seed.average < 13
+            ? [
+                `Resultados por debajo de 13 en ${seed.subject ?? 'la materia actual'} (datos de ejemplo).`,
+              ]
+            : [],
+        strengths:
+          seed.average !== undefined && seed.average >= 15
+            ? [`Buen desempeño sostenido en ${seed.subject ?? 'sus prácticas'}.`]
+            : [],
+      },
+      pendingTasks: pendingTasksFor(seed),
+      schoolTopics:
+        seed.modality === S
+          ? [
+              ...(seed.topic
+                ? [
+                    {
+                      lastAt: ago(seed.minutesAgo ?? 30),
+                      sessions: 3,
+                      subject: seed.subject ?? '',
+                      topic: seed.topic,
+                    },
+                  ]
+                : []),
+              {
+                lastAt: ago(2 * 24 * 60),
+                sessions: 2,
+                subject: 'Comunicación',
+                topic: 'Comprensión de textos',
+              },
+              {
+                lastAt: ago(5 * 24 * 60),
+                sessions: 1,
+                subject: 'Matemática',
+                topic: 'Operaciones combinadas',
+              },
+            ]
+          : undefined,
+      subject: seed.subject,
+      summary:
+        seed.modality === R
+          ? `Ruta de reforzamiento en ${seed.subject ?? 'curso'}: avance del ${seed.progress ?? 0} % del curso actual.`
+          : 'Acompañamiento escolar: trae tareas del colegio y practica los temas consultados.',
+    },
+  ]),
+);
 
 const event = (
   studentId: string,
@@ -539,7 +640,13 @@ export const timelineSeed: TimelineEvent[] = [
   event('s02', 12, 'ATTENTION', 'Solicitó ayuda docente', 'Ecuaciones de primer grado'),
   event('s02', 20, 'AI', 'Consultó al asistente IA', '«¿Cómo paso la x al otro lado?»'),
   event('s02', 35, 'SEARCH', 'Búsqueda: ecuaciones con x en ambos lados'),
-  event('s02', 26 * 60, 'EVALUATION', 'Práctica de apoyo calificada por IA', 'Nota de práctica 13/20'),
+  event(
+    's02',
+    26 * 60,
+    'EVALUATION',
+    'Práctica de apoyo calificada por IA',
+    'Nota de práctica 13/20',
+  ),
   event('s04', 7, 'ATTENTION', 'El asistente IA escaló el caso', '3 intentos sin acierto'),
   event('s04', 15, 'TASK', 'Tercer intento: regla de tres inversa', 'Sin acierto'),
   event('s04', 40, 'VIDEO', 'Video: Magnitudes inversamente proporcionales', 'Visto al 100 %'),
@@ -561,13 +668,24 @@ const line = (id: string, from: ChatLine['from'], minutesAgo: number, text: stri
   text,
 });
 
-export const requestsSeed: HelpRequest[] = [
+/** Solicitudes en formato de vista; abajo se separan en contrato + detalle. */
+const requestsDraft: HelpRequest[] = [
   {
     aiConversation: [
       line('r01-1', 'student', 22, '¿Cómo resuelvo 3x + 5 = x − 7?'),
-      line('r01-2', 'ai', 21, 'Primero agrupa los términos con x en un lado: resta x en ambos miembros.'),
+      line(
+        'r01-2',
+        'ai',
+        21,
+        'Primero agrupa los términos con x en un lado: resta x en ambos miembros.',
+      ),
       line('r01-3', 'student', 14, 'Me sale 2x = 2 y no sé si está bien.'),
-      line('r01-4', 'ai', 13, 'Revisa el signo del 5 al pasarlo. Si sigues con dudas, tu docente puede ayudarte.'),
+      line(
+        'r01-4',
+        'ai',
+        13,
+        'Revisa el signo del 5 al pasarlo. Si sigues con dudas, tu docente puede ayudarte.',
+      ),
     ],
     createdAt: ago(12),
     evidence: [
@@ -575,7 +693,7 @@ export const requestsSeed: HelpRequest[] = [
       { id: 'r01-e2', kind: 'PHOTO', name: 'tarea_ecuaciones_2.jpg' },
     ],
     id: 'r01',
-    reason: 'EXPLICIT',
+    reasonKind: 'EXPLICIT',
     reasonText: 'No entiendo cómo despejar la x cuando está en ambos lados.',
     status: 'PENDING',
     studentId: 's02',
@@ -596,7 +714,7 @@ export const requestsSeed: HelpRequest[] = [
     createdAt: ago(7),
     evidence: [{ id: 'r02-e1', kind: 'PDF', name: 'practica_regla_de_tres.pdf' }],
     id: 'r02',
-    reason: 'AI_ESCALATION',
+    reasonKind: 'AI_ESCALATION',
     reasonText: 'El asistente detectó 3 intentos sin acierto en regla de tres inversa.',
     status: 'PENDING',
     studentId: 's04',
@@ -611,12 +729,17 @@ export const requestsSeed: HelpRequest[] = [
   {
     aiConversation: [
       line('r03-1', 'student', 6, '¿Cuándo uso «did» y cuándo el verbo en pasado?'),
-      line('r03-2', 'ai', 5, 'En oraciones afirmativas usa el verbo en pasado; «did» va en preguntas y negaciones.'),
+      line(
+        'r03-2',
+        'ai',
+        5,
+        'En oraciones afirmativas usa el verbo en pasado; «did» va en preguntas y negaciones.',
+      ),
     ],
     createdAt: ago(3),
     evidence: [{ id: 'r03-e1', kind: 'PHOTO', name: 'ficha_past_simple.jpg' }],
     id: 'r03',
-    reason: 'EXPLICIT',
+    reasonKind: 'EXPLICIT',
     reasonText: 'Sigo confundiendo «did» con el verbo en pasado.',
     status: 'PENDING',
     studentId: 's11',
@@ -637,7 +760,7 @@ export const requestsSeed: HelpRequest[] = [
     createdAt: ago(18),
     evidence: [{ id: 'r04-e1', kind: 'PHOTO', name: 'fracciones_mixtas.jpg' }],
     id: 'r04',
-    reason: 'AI_ESCALATION',
+    reasonKind: 'AI_ESCALATION',
     reasonText: 'Intentos agotados en la tarea de fracciones mixtas.',
     status: 'PENDING',
     studentId: 's17',
@@ -656,15 +779,19 @@ export const requestsSeed: HelpRequest[] = [
     evidence: [],
     id: 'r05',
     outcome: 'RESOLVED',
-    reason: 'EXPLICIT',
+    reasonKind: 'EXPLICIT',
     reasonText: 'No sé encontrar las pistas del texto.',
     resolvedAt: ago(18 * 60 + 20),
     startedAt: ago(18 * 60 + 45),
     status: 'RESOLVED',
     studentId: 's03',
     subject: 'Comunicación',
-    summary: 'Se repasó cómo subrayar pistas del texto para hacer inferencias. Resolvió 2 preguntas sola.',
-    task: { statement: 'Lee el cuento y responde 5 preguntas inferenciales.', title: 'Práctica: inferencias' },
+    summary:
+      'Se repasó cómo subrayar pistas del texto para hacer inferencias. Resolvió 2 preguntas sola.',
+    task: {
+      statement: 'Lee el cuento y responde 5 preguntas inferenciales.',
+      title: 'Práctica: inferencias',
+    },
     teacherId: 'demo-teacher',
     topic: 'Inferencias',
   },
@@ -674,7 +801,7 @@ export const requestsSeed: HelpRequest[] = [
     evidence: [{ id: 'r06-e1', kind: 'PHOTO', name: 'potencias.jpg' }],
     id: 'r06',
     outcome: 'FOLLOW_UP',
-    reason: 'AI_ESCALATION',
+    reasonKind: 'AI_ESCALATION',
     reasonText: 'Dudas recurrentes con exponentes negativos.',
     resolvedAt: ago(85),
     startedAt: ago(98),
@@ -692,7 +819,7 @@ export const requestsSeed: HelpRequest[] = [
     evidence: [],
     id: 'r07',
     outcome: 'RESOLVED',
-    reason: 'EXPLICIT',
+    reasonKind: 'EXPLICIT',
     reasonText: '¿Qué necesita la planta para la fotosíntesis?',
     resolvedAt: ago(2 * 24 * 60 + 45),
     startedAt: ago(2 * 24 * 60 + 60),
@@ -700,11 +827,53 @@ export const requestsSeed: HelpRequest[] = [
     studentId: 's05',
     subject: 'Ciencia y Tecnología',
     summary: 'Se explicó con un esquema; completó la ficha del colegio.',
-    task: { statement: 'Completa el esquema de la fotosíntesis.', title: 'Tarea del colegio: fotosíntesis' },
+    task: {
+      statement: 'Completa el esquema de la fotosíntesis.',
+      title: 'Tarea del colegio: fotosíntesis',
+    },
     teacherId: 'demo-teacher',
     topic: 'Fotosíntesis',
   },
 ];
+
+/** Detalle de presentación por solicitud (tarea, evidencias ficticias, conversación IA). */
+export const requestDetailsSeed: Record<string, RequestDetail> = Object.fromEntries(
+  requestsDraft.map((request): [string, RequestDetail] => [
+    request.id,
+    {
+      aiConversation: request.aiConversation,
+      evidence: request.evidence,
+      reasonKind: request.reasonKind,
+      subject: request.subject,
+      task: request.task,
+    },
+  ]),
+);
+
+/** Resultado de las atenciones ya cerradas (el contrato solo guarda el resumen). */
+export const outcomesSeed: Record<string, AttentionOutcome> = Object.fromEntries(
+  requestsDraft
+    .filter((request) => request.outcome)
+    .map((request) => [request.id, request.outcome as AttentionOutcome]),
+);
+
+/** Estado de dominio inicial del servicio local de Codex. */
+export const teacherDemoSnapshot: TeacherPortalSnapshot = {
+  evaluations: evaluationsSeed,
+  helpRequests: requestsDraft.map((request) => ({
+    createdAt: request.createdAt,
+    id: request.id,
+    reason: request.reasonText,
+    resolutionSummary: request.summary,
+    resolvedAt: request.resolvedAt,
+    startedAt: request.startedAt,
+    status: request.status,
+    studentId: request.studentId,
+    teacherId: request.teacherId,
+    topic: request.topic,
+  })),
+  students: studentsDomain,
+};
 
 export const appointmentsSeed: Appointment[] = [
   {

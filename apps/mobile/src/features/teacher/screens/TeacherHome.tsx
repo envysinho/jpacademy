@@ -110,7 +110,7 @@ export function TeacherHome({ navigate }: { navigate: TeacherNavigate }) {
       icon: Hand,
       key: 'pending',
       label: 'Solicitudes pendientes',
-      onPress: () => navigate('attentions', { attentionsView: 'pending' }),
+      onPress: () => navigate('attention', { attentionsView: 'pending' }),
       tone: 'waiting' as const,
       value: metrics.pending,
     },
@@ -127,7 +127,7 @@ export function TeacherHome({ navigate }: { navigate: TeacherNavigate }) {
       caption:
         metrics.average === undefined
           ? 'Sin evaluaciones'
-          : `Sobre 20 · ${metrics.gradedCount} con evaluaciones`,
+          : `Sobre 20 · ${metrics.gradedCount} evaluados`,
       icon: ClipboardCheck,
       key: 'average',
       label: 'Promedio del grupo',
@@ -169,21 +169,28 @@ export function TeacherHome({ navigate }: { navigate: TeacherNavigate }) {
                   <View style={styles.rowMeta}>
                     <StatusChip value={student.status} />
                     {student.lastActivityAt && (
-                      <Text style={styles.muted}>{relativeTime(student.lastActivityAt, api.now)}</Text>
+                      <Text style={styles.muted}>
+                        {relativeTime(student.lastActivityAt, api.now)}
+                      </Text>
                     )}
                   </View>
                 }
                 onPress={() =>
                   request
-                    ? navigate('attentions', {
+                    ? navigate('attention', {
                         attentionsView: request.status === 'ACTIVE' ? 'active' : 'pending',
                         requestId: request.id,
                       })
-                    : navigate('classroom', { classroomId: student.classroomId, studentId: student.id })
+                    : navigate('classroom', {
+                        classroomId: student.classroomId,
+                        studentId: student.id,
+                      })
                 }
                 right={
                   <View style={styles.rowRight}>
-                    <Text style={styles.rowAction}>{request ? 'Ver solicitud' : 'Ver en el aula'}</Text>
+                    <Text style={styles.rowAction}>
+                      {request ? 'Ver solicitud' : 'Ver en el aula'}
+                    </Text>
                     <ChevronRight color={colors.textMuted} size={16} strokeWidth={2.4} />
                   </View>
                 }
@@ -204,7 +211,12 @@ export function TeacherHome({ navigate }: { navigate: TeacherNavigate }) {
     <Card style={[styles.card, !isNarrow && styles.fill]}>
       <CardHeader icon={Activity} title="Actividad reciente del aula" />
       {recent.length === 0 ? (
-        <PanelState compact message="Aún no hay actividad hoy." title="Sin actividad" visual="monitor" />
+        <PanelState
+          compact
+          message="Aún no hay actividad hoy."
+          title="Sin actividad"
+          visual="monitor"
+        />
       ) : (
         <ScrollView nestedScrollEnabled style={!isNarrow && styles.fill}>
           <TimelineList events={recent} now={api.now} students={api.students} />
@@ -226,7 +238,7 @@ export function TeacherHome({ navigate }: { navigate: TeacherNavigate }) {
       {metrics.pending > 0 && (
         <ActionButton
           label="Ver pendientes"
-          onPress={() => navigate('attentions', { attentionsView: 'pending' })}
+          onPress={() => navigate('attention', { attentionsView: 'pending' })}
         />
       )}
     </View>
@@ -274,7 +286,10 @@ export function TeacherHome({ navigate }: { navigate: TeacherNavigate }) {
       {body}
     </ScrollView>
   ) : (
-    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={[styles.screen, styles.fill]}>
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={[styles.screen, styles.fill]}
+    >
       {body}
     </View>
   );

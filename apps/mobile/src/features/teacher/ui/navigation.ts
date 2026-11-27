@@ -2,16 +2,11 @@ import type { AcademicStatus, Modality } from './portalContract';
 
 /** Secciones del sidebar docente (claves de `roleNavigation.TEACHER`). */
 export type TeacherSection =
-  | 'home'
-  | 'classroom'
-  | 'students'
-  | 'attentions'
-  | 'evaluations'
-  | 'statistics';
+  'home' | 'classroom' | 'students' | 'attention' | 'evaluations' | 'statistics';
 
 export type AttentionsView = 'pending' | 'active' | 'scheduled' | 'history';
 export type StudentsFilter = 'all' | 'attention' | 'offline';
-export type ProfileTab = 'summary' | 'activity' | 'tasks' | 'attentions';
+export type ProfileTab = 'summary' | 'activity' | 'tasks' | 'attention';
 
 /** Parámetros con los que se abre una sección desde otra (contexto de navegación). */
 export type SectionParams = {
@@ -28,7 +23,7 @@ export type SectionParams = {
 export type TeacherNavigate = (section: TeacherSection, params?: SectionParams) => void;
 
 export const sectionLabels: Record<TeacherSection, string> = {
-  attentions: 'Atenciones',
+  attention: 'Atenciones',
   classroom: 'Aula en vivo',
   evaluations: 'Evaluaciones',
   home: 'Inicio',

@@ -10,7 +10,7 @@ import type {
   TeacherPortalApi,
   TimelineEvent,
 } from './portalContract';
-import { minutesBetween } from './time';
+import { minutesBetween, timeOf } from './time';
 
 /** Promedio sin contar a quien no tiene evaluaciones (nunca como cero). */
 export function groupAverage(students: StudentRecord[]) {
@@ -26,13 +26,13 @@ export function pendingRequests(requests: HelpRequest[]) {
   // Orden de muestra por antigüedad: no implica FIFO ni prioridad definitiva.
   return requests
     .filter((request) => request.status === 'PENDING')
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .sort((a, b) => timeOf(a.createdAt) - timeOf(b.createdAt));
 }
 
 export function resolvedRequests(requests: HelpRequest[]) {
   return requests
     .filter((request) => request.status === 'RESOLVED')
-    .sort((a, b) => (b.resolvedAt ?? '').localeCompare(a.resolvedAt ?? ''));
+    .sort((a, b) => timeOf(b.resolvedAt) - timeOf(a.resolvedAt));
 }
 
 export function homeMetrics(api: Pick<TeacherPortalApi, 'requests' | 'students'>) {
@@ -57,7 +57,7 @@ export function studentsNeedingAttention(students: StudentRecord[]) {
     .sort(
       (a, b) =>
         rank[a.status as keyof typeof rank] - rank[b.status as keyof typeof rank] ||
-        (a.lastActivityAt ?? '').localeCompare(b.lastActivityAt ?? ''),
+        timeOf(a.lastActivityAt) - timeOf(b.lastActivityAt),
     );
 }
 
@@ -75,13 +75,13 @@ export function openRequestFor(requests: HelpRequest[], studentId: string) {
 export function requestsFor(requests: HelpRequest[], studentId: string) {
   return requests
     .filter((request) => request.studentId === studentId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    .sort((a, b) => timeOf(b.createdAt) - timeOf(a.createdAt));
 }
 
 export function timelineFor(timeline: TimelineEvent[], studentId?: string) {
   return timeline
     .filter((event) => !studentId || event.studentId === studentId)
-    .sort((a, b) => b.at.localeCompare(a.at));
+    .sort((a, b) => timeOf(b.at) - timeOf(a.at));
 }
 
 export function waitingMinutes(request: HelpRequest, now: string) {
@@ -95,8 +95,10 @@ export function attentionMinutes(request: HelpRequest, now: string) {
 
 export function upcomingAppointments(appointments: Appointment[], now: string) {
   return appointments
-    .filter((item) => item.status === 'SCHEDULED' && item.startsAt >= now.slice(0, 10))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    .filter(
+      (item) => item.status === 'SCHEDULED' && timeOf(item.startsAt) >= timeOf(now) - 3600_000,
+    )
+    .sort((a, b) => timeOf(a.startsAt) - timeOf(b.startsAt));
 }
 
 /** «Carpeta 3 · izquierda» a partir del asiento. */

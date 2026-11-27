@@ -46,7 +46,8 @@ export function LiveClassroom({
     roomStudents[0];
 
   const online = roomStudents.filter((student) => student.connection === 'ONLINE').length;
-  const countOf = (value: string) => roomStudents.filter((student) => student.status === value).length;
+  const countOf = (value: string) =>
+    roomStudents.filter((student) => student.status === value).length;
   const seats = room ? room.desks.length * 2 : 0;
 
   if (!room) {
@@ -61,7 +62,11 @@ export function LiveClassroom({
 
   const plan = (
     <Card style={[styles.planCard, !isNarrow && styles.fill]}>
-      <ScrollView contentContainerStyle={styles.planScroll} nestedScrollEnabled style={!isNarrow && styles.fill}>
+      <ScrollView
+        contentContainerStyle={styles.planScroll}
+        nestedScrollEnabled
+        style={!isNarrow && styles.fill}
+      >
         <ClassroomPlan
           classroom={room}
           onSelect={setSelectedId}
@@ -96,19 +101,23 @@ export function LiveClassroom({
       now={api.now}
       onOpenProfile={() => navigate('students', { studentId: selected.id })}
       onOpenRequest={(request) =>
-        navigate('attentions', {
+        navigate('attention', {
           attentionsView: request.status === 'ACTIVE' ? 'active' : 'pending',
           requestId: request.id,
         })
       }
-      onSimulate={(value) => api.setStudentStatus(selected.id, value)}
+      onSimulate={(value) => api.setStudentActivity(selected.id, value)}
       request={openRequestFor(api.requests, selected.id)}
       seat={seatLabel(selected, api.classrooms)}
       student={selected}
     />
   ) : (
     <Card style={styles.fill}>
-      <PanelState message="Esta aula no tiene estudiantes asignados." title="Aula vacía" visual="student" />
+      <PanelState
+        message="Esta aula no tiene estudiantes asignados."
+        title="Aula vacía"
+        visual="student"
+      />
     </Card>
   );
 
@@ -143,14 +152,19 @@ export function LiveClassroom({
             <Text style={styles.metricValue}>{seats - roomStudents.length}</Text> asientos libres
           </Text>
           <Text style={styles.metric}>
-            <Text style={styles.metricValue}>{countOf('WAITING_HELP') + countOf('NEEDS_INTERVENTION')}</Text>{' '}
+            <Text style={styles.metricValue}>
+              {countOf('WAITING_HELP') + countOf('NEEDS_INTERVENTION')}
+            </Text>{' '}
             necesitan apoyo
           </Text>
         </View>
       </View>
       <View style={[styles.row, !isNarrow && styles.fill, isNarrow && styles.stack]}>
         <FadeIn style={[styles.planColumn, isNarrow && styles.full]}>{plan}</FadeIn>
-        <FadeIn delay={90} style={[styles.detailColumn, isNarrow && styles.full, isNarrow && styles.detailNarrow]}>
+        <FadeIn
+          delay={90}
+          style={[styles.detailColumn, isNarrow && styles.full, isNarrow && styles.detailNarrow]}
+        >
           {detail}
         </FadeIn>
       </View>
@@ -158,11 +172,17 @@ export function LiveClassroom({
   );
 
   return isNarrow ? (
-    <ScrollView contentContainerStyle={styles.screen} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+    <ScrollView
+      contentContainerStyle={styles.screen}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
       {body}
     </ScrollView>
   ) : (
-    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={[styles.screen, styles.fill]}>
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={[styles.screen, styles.fill]}
+    >
       {body}
     </View>
   );

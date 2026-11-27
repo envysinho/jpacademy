@@ -293,3 +293,12 @@ Ver [`PENDIENTES.md`](PENDIENTES.md) (lista única).
 - Docs: `mobile/LOGIN.md` (§2, §4, §7, §9, §10), `ESTILO_VISUAL.md` (§6, §6.1, §9).
 - Verificado: typecheck y lint de `@academy/mobile`; en `Tablet_Academy_8_7` (horizontal): campo enfocado, error, y entrada con `student.refuerzo@demo.test` → Inicio de reforzamiento.
 - No verificado: diseño centrado < 768 dp y teclado abierto en tablet física.
+
+### 2026-11-27 UTC — Claude (portal docente: UI e integración con Codex)
+
+- Fuente: `docs/EdTech_Portal_Docente_Claude_Codex.md`. Detalle completo en [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md); estilo en `ESTILO_VISUAL.md` §10; decisiones D-24 a D-26.
+- Rama `feat/teacher-ui` (worktree `../jpacademy-teacher-ui`), con la rama `feat/teacher-demo-integration` de Codex integrada. Se unifica en `main` en local, sin push.
+- Nuevos: `features/teacher/{screens/{TeacherPortalScreen,TeacherHome,LiveClassroom,TeacherStudents,Attentions},components/*,ui/*,mocks/teacherDemoSeed}`. Modificados: `theme/index.ts` (`status`), `Sidebar.tsx` (`badge`), `roleNavigation.ts` (TEACHER) y `mockTeacherPortalService.ts` de Codex (solo la semilla).
+- Conflictos resueltos: `roleNavigation.ts` (iconos de Claude con la clave `attention` de Codex) y `TeacherPortalScreen.tsx` (versión de Claude con el proveedor y las pantallas de Codex).
+- Verificado: build de `@academy/shared`, typecheck y lint de móvil, y prueba de lógica con Node (atención única, liberar cupo, coherencia de la semilla). En el emulador: login docente, Inicio, Aula en vivo y Atenciones → Pendientes.
+- No verificado en pantalla: tomar → chat → finalizar, Estudiantes, Programadas, Historial y vistas < 760 dp.

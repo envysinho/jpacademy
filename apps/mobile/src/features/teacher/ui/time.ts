@@ -1,7 +1,7 @@
 /**
- * Formato de fechas del portal docente. Las fechas demo son ISO con desplazamiento fijo de la
- * academia (-05:00); se formatean a partir del propio texto para no depender de la zona
- * horaria del dispositivo.
+ * Formato de fechas del portal docente. Acepta ISO en cualquier desplazamiento (la semilla usa
+ * -05:00 y el servicio local escribe UTC) y siempre muestra la hora de la academia (-05:00),
+ * sin depender de la zona horaria del dispositivo.
  */
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -18,12 +18,18 @@ export function toAcademyIso(ms: number) {
   return `${new Date(ms + OFFSET_MS).toISOString().slice(0, 19)}${ACADEMY_OFFSET}`;
 }
 
+/** Misma fecha expresada en la hora de la academia. */
+const local = (iso: string) => toAcademyIso(Date.parse(iso));
+
+/** Milisegundos para ordenar fechas con distinto desplazamiento. */
+export const timeOf = (iso?: string) => (iso ? Date.parse(iso) : 0);
+
 /** «10:42» */
 export function clock(iso: string) {
-  return iso.slice(11, 16);
+  return local(iso).slice(11, 16);
 }
 
-const dayKey = (iso: string) => iso.slice(0, 10);
+const dayKey = (iso: string) => local(iso).slice(0, 10);
 
 function dayDiff(iso: string, now: string) {
   return Math.round(
@@ -33,7 +39,8 @@ function dayDiff(iso: string, now: string) {
 
 /** «27 nov» */
 export function shortDate(iso: string) {
-  return `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+  const value = local(iso);
+  return `${Number(value.slice(8, 10))} ${MONTHS[Number(value.slice(5, 7)) - 1]}`;
 }
 
 /** «Hoy», «Ayer», «Mañana» o «vie 28 nov». */

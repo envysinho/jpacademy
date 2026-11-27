@@ -1,17 +1,26 @@
 /**
- * Contrato que consume la UI del portal docente (propuesta de Claude para Codex; ver
- * docs/PORTAL_DOCENTE.md §3). Al integrar, estos tipos se reexportan desde
- * `features/teacher/contracts.ts` (propiedad de Codex) sin cambiar las pantallas.
+ * Modelo de vista del portal docente (UI de Claude). Compone los contratos de dominio de
+ * `@academy/shared` (`teacherPortal.ts`, propiedad de Codex) con datos de **presentación**:
+ * plano del aula, detalle de solicitudes, historial académico, asesorías y chat demo.
  *
- * Todo es **demo**: no hay telemetría real, ni chat, ni evidencias almacenadas. Ausencia de
- * datos = `undefined` (nunca `0`).
+ * - Fuente de verdad del dominio (alumnado, solicitudes, evaluaciones): el store de Codex
+ *   (`TeacherPortalSessionProvider`). La regla de atención única vive en su servicio.
+ * - El estado académico que ve el docente se **deriva**: solicitud activa → «En atención»,
+ *   pendiente → «Esperando ayuda» / «Requiere intervención» (si la escaló la IA); si no,
+ *   la actividad del contrato.
+ *
+ * Todo es demo. Ausencia de datos = `undefined` (nunca `0`).
  */
+import type { Connection, Evaluation, Modality, TeacherPortalSnapshot } from '@academy/shared';
+
 import type { CourseColor, CourseIcon } from '@/features/dashboard/mocks/studentCourses';
 
-export type Modality = 'REINFORCEMENT' | 'SCHOOL_SUPPORT';
-export type Connection = 'ONLINE' | 'OFFLINE' | 'UNKNOWN';
+export type { Connection, Evaluation, Modality };
 
-/** Estado académico actual (independiente de la conexión). Amplía `Activity` del MD. */
+/** Actividad del contrato compartido (`StudentSummary.activity`). */
+export type DomainActivity = TeacherPortalSnapshot['students'][number]['activity'];
+
+/** Estado académico que muestra la UI (independiente de la conexión). */
 export type AcademicStatus =
   | 'LEARNING'
   | 'PRACTICING'
@@ -20,6 +29,12 @@ export type AcademicStatus =
   | 'NEEDS_INTERVENTION'
   | 'IN_ATTENTION'
   | 'IDLE';
+
+/** Estados que provienen de la actividad (los demás se derivan de las solicitudes). */
+export type SimulableStatus = Extract<
+  AcademicStatus,
+  'LEARNING' | 'PRACTICING' | 'AI_ASSISTANCE' | 'IDLE'
+>;
 
 export type ActivityKind = 'VIDEO' | 'RESOURCE' | 'SEARCH' | 'EXERCISE' | 'AI_CHAT';
 
@@ -48,26 +63,6 @@ export interface CurrentActivity {
   videoProgress?: number;
 }
 
-export interface StudentSummary {
-  /** Promedio /20 de evaluaciones de práctica; `undefined` = sin evaluaciones. */
-  average?: number;
-  activity?: CurrentActivity;
-  attempts?: { max: number; used: number };
-  classroomId: string;
-  connection: Connection;
-  /** Solo reforzamiento (0–100). En acompañamiento no aplica. */
-  curricularProgress?: number;
-  id: string;
-  initials: string;
-  lastActivityAt?: string;
-  modality: Modality;
-  name: string;
-  seatId?: string;
-  status: AcademicStatus;
-  subject?: string;
-  topic?: string;
-}
-
 export interface CourseProgress {
   average?: number;
   color: CourseColor;
@@ -85,41 +80,50 @@ export interface SchoolTopicRecord {
   topic: string;
 }
 
-export type StudentTaskStatus = 'PENDING' | 'SUBMITTED' | 'GRADED' | 'OVERDUE';
-
-export interface StudentTaskRecord {
+/** Tarea sin calificar (las calificadas son `Evaluation` del contrato compartido). */
+export interface PendingTask {
   attemptsUsed?: number;
   date: string;
-  /** Nota de práctica /20 (no es calificación oficial del colegio). */
-  grade?: number;
   id: string;
-  /** Quién calificó: IA o corrección docente. */
-  gradedBy?: 'AI' | 'TEACHER';
-  status: StudentTaskStatus;
+  status: 'PENDING' | 'SUBMITTED';
   subject: string;
   title: string;
 }
 
-/** Expediente: resumen + datos diferenciados por modalidad (datos de ejemplo). */
-export interface StudentRecord extends StudentSummary {
+/** Datos de presentación por alumno (fixtures; no forman parte del contrato de dominio). */
+export interface StudentProfile {
+  activity?: CurrentActivity;
+  attempts?: { max: number; used: number };
   /** Solo reforzamiento. */
   courses?: CourseProgress[];
+  initials: string;
   /** Observaciones de ejemplo (no son diagnósticos). */
   observations: { difficulties: string[]; strengths: string[] };
+  pendingTasks: PendingTask[];
   /** Solo acompañamiento escolar. */
   schoolTopics?: SchoolTopicRecord[];
+  subject?: string;
   summary: string;
-  tasks: StudentTaskRecord[];
+}
+
+/** Alumno tal como lo muestra la UI: contrato + perfil + estado derivado. */
+export interface StudentRecord extends StudentProfile {
+  average?: number;
+  classroomId: string;
+  connection: Connection;
+  /** Solo reforzamiento (0–100). */
+  curricularProgress?: number;
+  id: string;
+  lastActivityAt?: string;
+  modality: Modality;
+  name: string;
+  seatId?: string;
+  status: AcademicStatus;
+  topic?: string;
 }
 
 export type TimelineKind =
-  | 'SEARCH'
-  | 'VIDEO'
-  | 'RESOURCE'
-  | 'TASK'
-  | 'AI'
-  | 'EVALUATION'
-  | 'ATTENTION';
+  'SEARCH' | 'VIDEO' | 'RESOURCE' | 'TASK' | 'AI' | 'EVALUATION' | 'ATTENTION';
 
 /** Evento del historial académico (solo actividad dentro de la aplicación). */
 export interface TimelineEvent {
@@ -149,22 +153,28 @@ export interface ChatLine {
   text: string;
 }
 
-export interface HelpRequest {
+/** Detalle de presentación de una solicitud (fixtures). */
+export interface RequestDetail {
   aiConversation: ChatLine[];
-  createdAt: string;
   evidence: Evidence[];
+  reasonKind: RequestReason;
+  subject: string;
+  task: { attempts?: { max: number; used: number }; statement: string; title: string };
+}
+
+/** Solicitud tal como la muestra la UI: contrato + detalle + resultado local. */
+export interface HelpRequest extends RequestDetail {
+  createdAt: string;
   id: string;
   outcome?: AttentionOutcome;
-  reason: RequestReason;
-  /** Motivo en palabras del alumno o del asistente. */
+  /** Motivo en palabras del alumno o del asistente (`HelpRequest.reason` del contrato). */
   reasonText: string;
   resolvedAt?: string;
   startedAt?: string;
   status: RequestStatus;
   studentId: string;
-  subject: string;
+  /** `resolutionSummary` del contrato. */
   summary?: string;
-  task: { attempts?: { max: number; used: number }; statement: string; title: string };
   teacherId?: string;
   topic: string;
 }
@@ -186,26 +196,28 @@ export interface Appointment {
 export type LoadState = 'loading' | 'ready' | 'error';
 
 export type TakeRequestResult =
-  | { ok: true }
-  | { ok: false; reason: 'ACTIVE_EXISTS' | 'NOT_PENDING' };
+  { ok: true } | { ok: false; reason: 'ACTIVE_EXISTS' | 'NOT_PENDING' | 'FAILED' };
 
 /** Lo que la UI necesita del estado demo compartido. */
 export interface TeacherPortalApi {
   activeRequest?: HelpRequest;
   appointments: Appointment[];
   classrooms: Classroom[];
-  finishActive(input: { outcome: AttentionOutcome; summary?: string }): void;
+  evaluations: Evaluation[];
+  /** Cierra la atención activa en el store de Codex (libera el cupo). */
+  finishActive(input: { outcome: AttentionOutcome; summary?: string }): Promise<boolean>;
   loadState: LoadState;
   messages: Record<string, ChatLine[]>;
   /** Reloj demo (ISO). */
   now: string;
-  reload(): void;
   requests: HelpRequest[];
   sendMessage(requestId: string, text: string): void;
   setAvailable(value: boolean): void;
-  setStudentStatus(studentId: string, status: AcademicStatus): void;
+  /** Simula la actividad (control demo del aula); no cambia solicitudes. */
+  setStudentActivity(studentId: string, status: SimulableStatus): void;
   students: StudentRecord[];
-  takeRequest(requestId: string): TakeRequestResult;
+  /** Toma una solicitud; la regla de atención única la aplica el servicio de Codex. */
+  takeRequest(requestId: string): Promise<TakeRequestResult>;
   teacher: { available: boolean; displayName: string; id: string };
   timeline: TimelineEvent[];
 }

@@ -24,7 +24,10 @@ function Seat({
 }) {
   if (!student) {
     return (
-      <View accessibilityLabel={`${deskLabel}, ${side}: libre`} style={[styles.seat, styles.seatEmpty]}>
+      <View
+        accessibilityLabel={`${deskLabel}, ${side}: libre`}
+        style={[styles.seat, styles.seatEmpty]}
+      >
         <Armchair color={colors.trackFill} size={20} strokeWidth={2} />
         <Text style={styles.emptyText}>Libre</Text>
       </View>

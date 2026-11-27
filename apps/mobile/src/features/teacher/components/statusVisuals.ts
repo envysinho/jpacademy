@@ -98,3 +98,24 @@ export const appointmentMeta: Record<AppointmentStatus, { color: StatusColor; la
   DONE: { color: 'learning', label: 'Realizada' },
   SCHEDULED: { color: 'practicing', label: 'Programada' },
 };
+
+/** Estado de una solicitud (y resultado si está cerrada). Distinto del estado de evaluación. */
+export function requestStatusMeta(request: {
+  outcome?: 'RESOLVED' | 'FOLLOW_UP';
+  status: 'PENDING' | 'ACTIVE' | 'RESOLVED';
+}): { color: StatusColor; label: string } {
+  if (request.status === 'PENDING') return { color: 'waiting', label: 'Pendiente' };
+  if (request.status === 'ACTIVE') return { color: 'attention', label: 'En atención' };
+  return request.outcome === 'FOLLOW_UP'
+    ? { color: 'practicing', label: 'Con seguimiento' }
+    : { color: 'learning', label: 'Resuelta' };
+}
+
+export const evaluationStatusMeta: Record<
+  'AI_GRADED' | 'REVIEW_REQUESTED' | 'TEACHER_CORRECTED',
+  { color: StatusColor; label: string }
+> = {
+  AI_GRADED: { color: 'ai', label: 'Calificada por IA' },
+  REVIEW_REQUESTED: { color: 'waiting', label: 'Revisión solicitada' },
+  TEACHER_CORRECTED: { color: 'practicing', label: 'Corregida por docente' },
+};

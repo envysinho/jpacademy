@@ -1,12 +1,12 @@
 import { PortalGuard } from '@/features/auth/components/PortalGuard';
 import { useAuthSession } from '@/features/auth/AuthSession';
-import { ProvisionalPortalScreen } from '@/features/dashboard/screens/ProvisionalPortalScreen';
+import { TeacherPortalScreen } from '@/features/teacher/screens/TeacherPortalScreen';
 
 export default function TeacherPortalRoute() {
   const { signOut } = useAuthSession();
   return (
     <PortalGuard role="TEACHER">
-      <ProvisionalPortalScreen onSignOut={() => void signOut()} role="TEACHER" />
+      <TeacherPortalScreen onSignOut={() => void signOut()} />
     </PortalGuard>
   );
 }
