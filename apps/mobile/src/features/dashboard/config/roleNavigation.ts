@@ -48,10 +48,11 @@ export const roleNavigation: Record<DashboardRole, SidebarNavigationItem[]> = {
   ],
   TEACHER: [
     { icon: House, key: 'home', label: 'Inicio' },
-    { icon: BookOpen, key: 'classes', label: 'Clases' },
+    { icon: BookOpen, key: 'classroom', label: 'Aula en vivo' },
     { icon: UsersRound, key: 'students', label: 'Estudiantes' },
-    { icon: CalendarDays, key: 'calendar', label: 'Calendario' },
-    { icon: ChartLine, key: 'reports', label: 'Reportes' },
+    { icon: CalendarDays, key: 'attention', label: 'Atenciones' },
+    { icon: ClipboardList, key: 'evaluations', label: 'Evaluaciones' },
+    { icon: ChartLine, key: 'statistics', label: 'Estadísticas' },
   ],
   ADMIN: [{ icon: House, key: 'home', label: 'Inicio' }],
 };
