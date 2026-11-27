@@ -2,9 +2,12 @@ import {
   BookOpen,
   Lightbulb,
   CalendarDays,
-  ChartLine,
+  ChartColumn,
+  ClipboardCheck,
   ClipboardList,
+  Headset,
   House,
+  MonitorPlay,
   TrendingUp,
   UsersRound,
   type LucideIcon,
@@ -20,6 +23,8 @@ export type SidebarNavigationItem = {
   icon: LucideIcon;
   key: string;
   label: string;
+  /** Contador opcional (p. ej. solicitudes pendientes del docente). Sin él, nada cambia. */
+  badge?: number;
 };
 
 /** Navegación temporal por rol. Se completará mientras diseñamos cada dashboard. */
@@ -46,12 +51,14 @@ export const roleNavigation: Record<DashboardRole, SidebarNavigationItem[]> = {
       label: 'Progreso',
     },
   ],
+  /** Portal docente (EdTech_Portal_Docente §3): seis módulos, sin Cursos ni Agenda. */
   TEACHER: [
     { icon: House, key: 'home', label: 'Inicio' },
-    { icon: BookOpen, key: 'classes', label: 'Clases' },
+    { icon: MonitorPlay, key: 'classroom', label: 'Aula en vivo' },
     { icon: UsersRound, key: 'students', label: 'Estudiantes' },
-    { icon: CalendarDays, key: 'calendar', label: 'Calendario' },
-    { icon: ChartLine, key: 'reports', label: 'Reportes' },
+    { icon: Headset, key: 'attentions', label: 'Atenciones' },
+    { icon: ClipboardCheck, key: 'evaluations', label: 'Evaluaciones' },
+    { icon: ChartColumn, key: 'statistics', label: 'Estadísticas' },
   ],
   ADMIN: [{ icon: House, key: 'home', label: 'Inicio' }],
 };

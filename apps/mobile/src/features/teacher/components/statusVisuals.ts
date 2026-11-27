@@ -1,0 +1,100 @@
+import {
+  BookOpen,
+  CircleAlert,
+  CircleHelp,
+  CirclePlay,
+  ClipboardCheck,
+  FileText,
+  Hand,
+  Headset,
+  Pause,
+  PencilLine,
+  School,
+  Search,
+  Sparkles,
+  Wifi,
+  WifiOff,
+  type LucideIcon,
+} from 'lucide-react-native';
+
+import { status, type StatusColor } from '@/theme';
+
+import type {
+  AcademicStatus,
+  ActivityKind,
+  AppointmentStatus,
+  Connection,
+  Modality,
+  RequestReason,
+  TimelineKind,
+} from '../ui/portalContract';
+
+type Meta = { icon: LucideIcon; label: string };
+
+/**
+ * Estados académicos (ESTILO_VISUAL §10): color de `theme.status` + icono + etiqueta. El rojo
+ * indica una situación que requiere intervención, nunca el valor del alumno.
+ */
+export const statusMeta: Record<AcademicStatus, Meta & { color: StatusColor }> = {
+  AI_ASSISTANCE: { color: 'ai', icon: Sparkles, label: 'Consultando IA' },
+  IDLE: { color: 'idle', icon: Pause, label: 'Inactivo' },
+  IN_ATTENTION: { color: 'attention', icon: Headset, label: 'En atención' },
+  LEARNING: { color: 'learning', icon: BookOpen, label: 'Aprendiendo' },
+  NEEDS_INTERVENTION: { color: 'intervention', icon: CircleAlert, label: 'Requiere intervención' },
+  PRACTICING: { color: 'practicing', icon: PencilLine, label: 'Practicando' },
+  WAITING_HELP: { color: 'waiting', icon: Hand, label: 'Esperando ayuda' },
+};
+
+/** Orden de la leyenda. */
+export const STATUS_ORDER: AcademicStatus[] = [
+  'LEARNING',
+  'PRACTICING',
+  'AI_ASSISTANCE',
+  'WAITING_HELP',
+  'NEEDS_INTERVENTION',
+  'IN_ATTENTION',
+  'IDLE',
+];
+
+export const statusPalette = (value: AcademicStatus) => status[statusMeta[value].color];
+
+/** Conexión: dimensión independiente, en monocromo para no competir con el estado. */
+export const connectionMeta: Record<Connection, Meta> = {
+  OFFLINE: { icon: WifiOff, label: 'Desconectado' },
+  ONLINE: { icon: Wifi, label: 'En línea' },
+  UNKNOWN: { icon: CircleHelp, label: 'Sin datos' },
+};
+
+export const activityMeta: Record<ActivityKind, Meta> = {
+  AI_CHAT: { icon: Sparkles, label: 'Chat con IA' },
+  EXERCISE: { icon: PencilLine, label: 'Ejercicio' },
+  RESOURCE: { icon: FileText, label: 'Recurso' },
+  SEARCH: { icon: Search, label: 'Búsqueda' },
+  VIDEO: { icon: CirclePlay, label: 'Video' },
+};
+
+export const timelineMeta: Record<TimelineKind, Meta> = {
+  AI: { icon: Sparkles, label: 'Consulta IA' },
+  ATTENTION: { icon: Headset, label: 'Atención' },
+  EVALUATION: { icon: ClipboardCheck, label: 'Evaluación' },
+  RESOURCE: { icon: FileText, label: 'Recurso' },
+  SEARCH: { icon: Search, label: 'Búsqueda' },
+  TASK: { icon: PencilLine, label: 'Tarea' },
+  VIDEO: { icon: CirclePlay, label: 'Video' },
+};
+
+export const modalityMeta: Record<Modality, Meta & { short: string }> = {
+  REINFORCEMENT: { icon: BookOpen, label: 'Reforzamiento académico', short: 'Reforzamiento' },
+  SCHOOL_SUPPORT: { icon: School, label: 'Acompañamiento escolar', short: 'Acompañamiento' },
+};
+
+export const reasonMeta: Record<RequestReason, Meta & { color: StatusColor }> = {
+  AI_ESCALATION: { color: 'ai', icon: Sparkles, label: 'Escalado por IA' },
+  EXPLICIT: { color: 'waiting', icon: Hand, label: 'Solicitud del alumno' },
+};
+
+export const appointmentMeta: Record<AppointmentStatus, { color: StatusColor; label: string }> = {
+  CANCELLED: { color: 'idle', label: 'Cancelada' },
+  DONE: { color: 'learning', label: 'Realizada' },
+  SCHEDULED: { color: 'practicing', label: 'Programada' },
+};

@@ -97,13 +97,14 @@ export function Sidebar({
         </View>
 
         <View style={styles.navigation}>
-          {navigationItems.map(({ clay, icon: Icon, key, label }) => {
+          {navigationItems.map(({ badge, clay, icon: Icon, key, label }) => {
             const isActive = key === activeKey;
+            const hasBadge = badge !== undefined && badge > 0;
 
             return (
               <Pressable
                 key={key}
-                accessibilityLabel={label}
+                accessibilityLabel={hasBadge ? `${label}, ${badge} pendientes` : label}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isActive }}
                 hitSlop={4}
@@ -130,6 +131,11 @@ export function Sidebar({
                       strokeWidth={isActive ? 2.4 : 2}
                     />
                   )}
+                  {hasBadge && isCollapsed && (
+                    <View style={[styles.badgeDot, isActive && styles.badgeActive]}>
+                      <Text style={styles.badgeText}>{badge > 9 ? '9+' : badge}</Text>
+                    </View>
+                  )}
                 </View>
                 {!isCollapsed && (
                   <Text
@@ -138,6 +144,11 @@ export function Sidebar({
                   >
                     {label}
                   </Text>
+                )}
+                {hasBadge && !isCollapsed && (
+                  <View style={[styles.badgePill, isActive && styles.badgeActive]}>
+                    <Text style={styles.badgeText}>{badge}</Text>
+                  </View>
                 )}
               </Pressable>
             );
@@ -309,6 +320,37 @@ const styles = StyleSheet.create({
   },
   navigationLabelActive: { color: brand.blueDeep, fontFamily: fontFamily.bold },
   pressedOnBlue: { backgroundColor: brand.onBlueSubtle },
+  /** Contador (solo si el ítem trae `badge`): blanco sobre azul, `blueSoft` en el activo. */
+  badgeDot: {
+    alignItems: 'center',
+    backgroundColor: brand.onBlue,
+    borderRadius: radius.pill,
+    height: 18,
+    justifyContent: 'center',
+    minWidth: 18,
+    paddingHorizontal: 4,
+    position: 'absolute',
+    right: 2,
+    top: 4,
+  },
+  badgePill: {
+    alignItems: 'center',
+    backgroundColor: brand.onBlue,
+    borderRadius: radius.pill,
+    height: 24,
+    justifyContent: 'center',
+    marginLeft: 'auto',
+    marginRight: spacing.sm,
+    minWidth: 24,
+    paddingHorizontal: spacing.sm,
+  },
+  badgeActive: { backgroundColor: brand.blueSoft },
+  badgeText: {
+    color: brand.blueDeep,
+    fontFamily: fontFamily.bold,
+    fontSize: 11,
+    includeFontPadding: false,
+  },
   footer: { gap: spacing.md },
   divider: { backgroundColor: brand.onBlueSubtle, height: 1, marginHorizontal: spacing.xs },
   dividerCollapsed: { marginHorizontal: 0, width: 40 },

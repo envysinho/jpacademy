@@ -73,3 +73,20 @@ export const typography = {
   /** Título de sección y de tarjeta (único tamaño de título en el dashboard). */
   title: { fontFamily: fontFamily.bold, fontSize: 18, letterSpacing: -0.2 },
 } as const;
+
+/**
+ * Estados académicos del portal docente (ESTILO_VISUAL §10). Separados de `categories`
+ * (materias) para que el significado no se mezcle. Siempre van con icono y etiqueta.
+ * `base`: punto/borde · `soft`: fondo del chip · `ink`: icono y texto sobre `soft` (≥ 4,5:1).
+ */
+export const status = {
+  learning: categories.green,
+  practicing: categories.blue,
+  ai: { base: '#7C3AED', soft: '#F1EAFE', ink: '#6D28D9' },
+  waiting: categories.orange,
+  intervention: categories.red,
+  attention: { base: '#0D9488', soft: '#E3F5F3', ink: '#0F766E' },
+  idle: { base: '#94A3B8', soft: '#F1F5F9', ink: '#475569' },
+} as const;
+
+export type StatusColor = keyof typeof status;
