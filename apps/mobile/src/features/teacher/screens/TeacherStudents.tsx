@@ -3,16 +3,18 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { FadeIn } from '@/components/FadeIn';
+import { Raised3D } from '@/components/Raised3D';
 import { brand, colors, fontFamily, radius, spacing } from '@/theme';
 
-import { ConnectionTag, DemoTag, StatusChip } from '../components/Chips';
+import { BackBar } from '../components/BackBar';
+import { StatusChip } from '../components/Chips';
 import { PanelState } from '../components/PanelState';
-import { ScreenHeader } from '../components/ScreenHeader';
 import { SearchField } from '../components/SearchField';
 import { SegmentedTabs } from '../components/SegmentedTabs';
-import { modalityMeta, statusMeta } from '../components/statusVisuals';
+import { connectionMeta, statusMeta } from '../components/statusVisuals';
 import { StudentProfilePanel } from '../components/StudentProfilePanel';
 import { StudentRow } from '../components/StudentRow';
+import { StudentThumb } from '../components/StudentThumb';
 import type { SectionParams, StudentsFilter, TeacherNavigate } from '../ui/navigation';
 import type { Modality, StudentRecord } from '../ui/portalContract';
 import { formatGrade } from '../ui/selectors';
@@ -23,7 +25,7 @@ const NARROW_WIDTH = 760;
 const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const STATE_FILTERS: { key: StudentsFilter; label: string }[] = [
-  { key: 'all', label: 'Todos los estados' },
+  { key: 'all', label: 'Todos' },
   { key: 'attention', label: 'Requieren atención' },
   { key: 'offline', label: 'Sin conexión' },
 ];
@@ -36,7 +38,7 @@ const matchesState = (student: StudentRecord, filter: StudentsFilter) => {
   return true;
 };
 
-/** Estudiantes: buscador y lista a la izquierda, expediente individual a la derecha. */
+/** Estudiantes: buscador y lista (filas como Tareas) a la izquierda, expediente a la derecha. */
 export function TeacherStudents({
   backLabel,
   navigate,
@@ -73,19 +75,12 @@ export function TeacherStudents({
       <SearchField onChange={setSearch} placeholder="Buscar estudiante" value={search} />
       <SegmentedTabs
         accessibilityLabel="Modalidad"
+        fill
         onChange={setModality}
         options={[
           { count: byModality('all').length, key: 'all', label: 'Todos' },
-          {
-            count: byModality('REINFORCEMENT').length,
-            key: 'REINFORCEMENT',
-            label: 'Reforzamiento',
-          },
-          {
-            count: byModality('SCHOOL_SUPPORT').length,
-            key: 'SCHOOL_SUPPORT',
-            label: 'Acompañamiento',
-          },
+          { count: byModality('REINFORCEMENT').length, key: 'REINFORCEMENT', label: 'Refuerzo' },
+          { count: byModality('SCHOOL_SUPPORT').length, key: 'SCHOOL_SUPPORT', label: 'Escolar' },
         ]}
         value={modality}
       />
@@ -98,11 +93,20 @@ export function TeacherStudents({
               accessibilityRole="button"
               accessibilityState={{ selected: isActive }}
               onPress={() => setStateFilter(filter.key)}
-              style={[styles.stateFilter, isActive && styles.stateFilterActive]}
             >
-              <Text style={[styles.stateFilterText, isActive && styles.stateFilterTextActive]}>
-                {filter.label}
-              </Text>
+              {({ pressed }) => (
+                <Raised3D
+                  depth={3}
+                  faceStyle={styles.stateFilter}
+                  pressed={pressed}
+                  radius={radius.pill}
+                  variant={isActive ? 'soft' : 'white'}
+                >
+                  <Text style={[styles.stateFilterText, isActive && styles.stateFilterTextActive]}>
+                    {filter.label}
+                  </Text>
+                </Raised3D>
+              )}
             </Pressable>
           );
         })}
@@ -128,31 +132,36 @@ export function TeacherStudents({
           nestedScrollEnabled
           style={!isNarrow && styles.fill}
         >
-          {visible.map((student) => (
-            <StudentRow
-              key={student.id}
-              accessibilityLabel={`${student.name}, ${statusMeta[student.status].label}`}
-              initials={student.initials}
-              meta={
-                <View style={styles.rowMeta}>
-                  <StatusChip value={student.status} />
-                  <ConnectionTag showLabel={false} value={student.connection} />
-                </View>
-              }
-              onPress={() => setSelectedId(student.id)}
-              right={
-                <Text style={styles.average}>
-                  {student.average === undefined ? '—' : formatGrade(student.average)}
-                </Text>
-              }
-              selected={student.id === selected?.id}
-              subtitle={`${modalityMeta[student.modality].short} · ${
-                api.classrooms.find((room) => room.id === student.classroomId)?.name ?? 'Sin aula'
-              }`}
-              title={student.name}
-              tone={statusMeta[student.status].color}
-            />
-          ))}
+          {visible.map((student) => {
+            const meta = statusMeta[student.status];
+            const connection = connectionMeta[student.connection];
+            return (
+              <StudentRow
+                key={student.id}
+                accessibilityLabel={`${student.name}, ${meta.label}, ${connection.label}`}
+                meta={
+                  <View style={styles.rowMeta}>
+                    <StatusChip value={student.status} />
+                    {student.connection !== 'ONLINE' && (
+                      <connection.icon color={colors.textMuted} size={14} strokeWidth={2.4} />
+                    )}
+                  </View>
+                }
+                onPress={() => setSelectedId(student.id)}
+                right={
+                  <View style={styles.average}>
+                    <Text style={styles.averageValue}>
+                      {student.average === undefined ? '—' : formatGrade(student.average)}
+                    </Text>
+                    {student.average !== undefined && <Text style={styles.averageUnit}>/20</Text>}
+                  </View>
+                }
+                selected={student.id === selected?.id}
+                thumb={<StudentThumb tone={meta.color} />}
+                title={student.name}
+              />
+            );
+          })}
         </ScrollView>
       )}
     </Card>
@@ -160,13 +169,7 @@ export function TeacherStudents({
 
   const body = (
     <>
-      <ScreenHeader
-        backLabel={backLabel}
-        onBack={onBack}
-        right={<DemoTag label="Datos ficticios" />}
-        subtitle={`${api.students.length} estudiantes · ambas modalidades`}
-        title="Estudiantes"
-      />
+      <BackBar label={backLabel} onBack={onBack} />
       <View style={[styles.row, !isNarrow && styles.fill, isNarrow && styles.stack]}>
         <FadeIn style={[styles.listColumn, isNarrow && styles.full]}>{list}</FadeIn>
         <FadeIn
@@ -218,24 +221,22 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
   stack: { flexDirection: 'column' },
   full: { width: '100%' },
-  listColumn: { flex: 1, maxWidth: 400, minWidth: 0 },
-  detailColumn: { flex: 1.6, minWidth: 0 },
-  detailNarrow: { height: 680 },
-  listCard: { gap: spacing.sm, padding: spacing.md },
-  list: { gap: 2 },
+  listColumn: { flex: 1, maxWidth: 420, minWidth: 0 },
+  detailColumn: { flex: 1.5, minWidth: 0 },
+  detailNarrow: { height: 700 },
+  listCard: { gap: 12, padding: spacing.md },
+  list: { gap: 4 },
   rowMeta: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm, marginTop: 2 },
-  average: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 14 },
-  stateFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  average: { alignItems: 'flex-end' },
+  averageValue: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 16 },
+  averageUnit: { color: colors.textMuted, fontFamily: fontFamily.medium, fontSize: 11 },
+  stateFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stateFilter: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    borderWidth: 1,
+    alignItems: 'center',
+    height: 36,
     justifyContent: 'center',
-    minHeight: 36,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
-  stateFilterActive: { backgroundColor: brand.blueSoft, borderColor: brand.blue },
-  stateFilterText: { color: colors.text, fontFamily: fontFamily.medium, fontSize: 12 },
-  stateFilterTextActive: { color: brand.blueDeep, fontFamily: fontFamily.semibold },
+  stateFilterText: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 12 },
+  stateFilterTextActive: { color: brand.blueDeep, fontFamily: fontFamily.bold },
 });

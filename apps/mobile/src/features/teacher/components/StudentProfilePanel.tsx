@@ -1,57 +1,80 @@
-import { ClipboardCheck, MonitorPlay } from 'lucide-react-native';
+import {
+  ArrowRight,
+  ClipboardCheck,
+  Headset,
+  MonitorPlay,
+  ThumbsUp,
+  TriangleAlert,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
+import { ProgressRing } from '@/components/ProgressRing';
+import { Raised3D } from '@/components/Raised3D';
+import { SoftScene } from '@/components/SoftScene';
 import { CourseBanner } from '@/features/dashboard/components/courses/CourseBanner';
-import { brand, colors, fontFamily, radius, spacing } from '@/theme';
+import { brand, categories, colors, fontFamily, radius, spacing, status } from '@/theme';
 
 import type { ProfileTab, TeacherNavigate } from '../ui/navigation';
-import type { TeacherPortalApi, StudentRecord } from '../ui/portalContract';
-import { formatGrade, requestsFor, seatLabel, timelineFor, waitingMinutes } from '../ui/selectors';
+import type { StudentRecord, TeacherPortalApi } from '../ui/portalContract';
+import {
+  formatGrade,
+  openRequestFor,
+  requestsFor,
+  seatLabel,
+  timelineFor,
+  waitingMinutes,
+} from '../ui/selectors';
 import { dayLabel, duration, relativeTime, shortDate, timeOf } from '../ui/time';
 
-import { ActionButton } from './ActionButton';
-import { ConnectionTag, ModalityTag, StatusChip, Tag } from './Chips';
+import { ActionButton, ActionRow } from './ActionButton';
+import { ConnectionTag, StatusChip, Tag } from './Chips';
+import { DetailBanner } from './DetailBanner';
 import { PanelState } from './PanelState';
+import { SceneFact } from './SceneFact';
 import { SegmentedTabs } from './SegmentedTabs';
 import {
   appointmentMeta,
   evaluationStatusMeta,
+  modalityMeta,
   requestStatusMeta,
   statusMeta,
 } from './statusVisuals';
-import { StudentAvatar } from './StudentAvatar';
 import { TimelineList } from './TimelineList';
 
-function Section({ children, title }: { children: ReactNode; title: string }) {
+const BRAND = { base: brand.blue, ink: brand.blueDeep, soft: brand.blueSoft };
+
+function Block({
+  children,
+  title,
+  right,
+}: {
+  children: ReactNode;
+  right?: ReactNode;
+  title: string;
+}) {
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+    <View style={styles.block}>
+      <View style={styles.blockHeader}>
+        <Text style={styles.blockTitle}>{title}</Text>
+        {right}
+      </View>
       {children}
     </View>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text numberOfLines={1} style={styles.factValue}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-/** Fila de lista dentro del expediente (tarea, evaluación, atención, asesoría). */
-function ItemRow({
+/** Fila 3D blanca (como el material de Tareas o las filas del ranking). */
+function Row3D({
+  left,
   onPress,
   right,
   subtitle,
   title,
 }: {
+  left?: ReactNode;
   onPress?: () => void;
   right?: ReactNode;
   subtitle: string;
@@ -62,59 +85,65 @@ function ItemRow({
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
     >
-      <View style={styles.itemBody}>
-        <Text numberOfLines={1} style={styles.itemTitle}>
-          {title}
-        </Text>
-        <Text numberOfLines={1} style={styles.muted}>
-          {subtitle}
-        </Text>
-      </View>
-      {right}
+      {({ pressed }) => (
+        <Raised3D
+          depth={3}
+          faceStyle={styles.row}
+          pressed={pressed}
+          radius={radius.chip}
+          variant="white"
+        >
+          {left}
+          <View style={styles.rowBody}>
+            <Text numberOfLines={1} style={styles.rowTitle}>
+              {title}
+            </Text>
+            <Text numberOfLines={1} style={styles.muted}>
+              {subtitle}
+            </Text>
+          </View>
+          {right}
+        </Raised3D>
+      )}
     </Pressable>
   );
 }
 
-function Observations({ student }: { student: StudentRecord }) {
-  const { difficulties, strengths } = student.observations;
+function ObservationBox({
+  icon: Icon,
+  items,
+  palette,
+  title,
+}: {
+  icon: typeof ThumbsUp;
+  items: string[];
+  palette: { base: string; ink: string; soft: string };
+  title: string;
+}) {
   return (
-    <Section title="Observaciones">
-      <Text style={styles.note}>Datos de ejemplo identificados; no son diagnósticos.</Text>
-      <View style={styles.observations}>
-        <View style={styles.observationBox}>
-          <Text style={styles.observationTitle}>Fortalezas</Text>
-          {strengths.length ? (
-            strengths.map((item) => (
-              <Text key={item} style={styles.body}>
-                • {item}
-              </Text>
-            ))
-          ) : (
-            <Text style={styles.muted}>Sin observaciones registradas.</Text>
-          )}
-        </View>
-        <View style={styles.observationBox}>
-          <Text style={styles.observationTitle}>Dificultades observadas</Text>
-          {difficulties.length ? (
-            difficulties.map((item) => (
-              <Text key={item} style={styles.body}>
-                • {item}
-              </Text>
-            ))
-          ) : (
-            <Text style={styles.muted}>Sin observaciones registradas.</Text>
-          )}
-        </View>
+    <View style={[styles.observation, { backgroundColor: palette.soft }]}>
+      <SoftScene base={palette.base} />
+      <View style={styles.observationHeader}>
+        <Icon color={palette.ink} size={16} strokeWidth={2.4} />
+        <Text style={[styles.observationTitle, { color: palette.ink }]}>{title}</Text>
       </View>
-    </Section>
+      {items.length ? (
+        items.map((item) => (
+          <Text key={item} style={styles.body}>
+            • {item}
+          </Text>
+        ))
+      ) : (
+        <Text style={styles.muted}>Sin observaciones registradas.</Text>
+      )}
+    </View>
   );
 }
 
 /**
- * Expediente individual: cabecera con datos clave y pestañas Resumen / Actividad /
- * Tareas y notas / Atenciones. La información cambia según la modalidad del alumno.
+ * Expediente individual con el lenguaje del detalle de Tareas: portada 3D, datos con escena y
+ * pestañas 3D Resumen / Actividad / Notas / Atenciones. Cambia según la modalidad.
  */
 export function StudentProfilePanel({
   api,
@@ -129,28 +158,36 @@ export function StudentProfilePanel({
 }) {
   const [tab, setTab] = useState<ProfileTab>(initialTab);
   const isReinforcement = student.modality === 'REINFORCEMENT';
+  const meta = statusMeta[student.status];
+  const palette = status[meta.color];
   const events = timelineFor(api.timeline, student.id);
   const evaluations = api.evaluations
     .filter((item) => item.studentId === student.id)
     .sort((a, b) => timeOf(b.submittedAt) - timeOf(a.submittedAt));
   const requests = requestsFor(api.requests, student.id);
+  const openRequest = openRequestFor(api.requests, student.id);
   const appointments = api.appointments
     .filter((item) => item.studentId === student.id)
     .sort((a, b) => timeOf(b.startsAt) - timeOf(a.startsAt));
-  const resolvedTasks =
-    evaluations.length + student.pendingTasks.filter((task) => task.status === 'SUBMITTED').length;
+  const submitted = student.pendingTasks.filter((task) => task.status === 'SUBMITTED').length;
   const pendingTasks = student.pendingTasks.filter((task) => task.status === 'PENDING').length;
 
   const summary = (
     <>
-      <Section title="Resumen">
+      <Block title="Resumen">
         <Text style={styles.body}>{student.summary}</Text>
-      </Section>
+      </Block>
       {isReinforcement ? (
-        <Section title="Avance por curso">
+        <Block title="Avance por curso">
           {student.courses?.length ? (
             student.courses.map((course) => (
-              <View key={course.id} style={styles.course}>
+              <Raised3D
+                key={course.id}
+                depth={3}
+                faceStyle={styles.course}
+                radius={radius.chip}
+                variant="white"
+              >
                 <CourseBanner
                   compact
                   color={course.color}
@@ -158,9 +195,9 @@ export function StudentProfilePanel({
                   style={styles.courseThumb}
                   uid={`tp-${course.id}`}
                 />
-                <View style={styles.courseBody}>
+                <View style={styles.rowBody}>
                   <View style={styles.courseHeader}>
-                    <Text numberOfLines={1} style={styles.itemTitle}>
+                    <Text numberOfLines={1} style={styles.rowTitle}>
                       {course.title}
                     </Text>
                     <Text style={styles.courseValue}>{course.progress} %</Text>
@@ -173,47 +210,77 @@ export function StudentProfilePanel({
                       : `Promedio ${formatGrade(course.average)}/20`}
                   </Text>
                 </View>
-              </View>
+              </Raised3D>
             ))
           ) : (
             <Text style={styles.muted}>Sin cursos asignados.</Text>
           )}
-        </Section>
+        </Block>
       ) : (
         <>
-          <Section title="Temas consultados">
+          <View style={styles.facts}>
+            <SceneFact
+              label="Tareas resueltas"
+              palette={categories.green}
+              value={String(evaluations.length + submitted)}
+            />
+            <SceneFact
+              label="Pendientes"
+              palette={categories.orange}
+              value={String(pendingTasks)}
+            />
+            <SceneFact
+              label="Temas consultados"
+              palette={BRAND}
+              value={String(student.schoolTopics?.length ?? 0)}
+            />
+          </View>
+          <Block title="Temas consultados">
             {student.schoolTopics?.length ? (
               student.schoolTopics.map((topic) => (
-                <ItemRow
+                <Row3D
                   key={`${topic.subject}-${topic.topic}`}
                   right={
                     <Tag
                       label={`${topic.sessions} ${topic.sessions === 1 ? 'sesión' : 'sesiones'}`}
                     />
                   }
-                  subtitle={`${topic.subject} · última ${relativeTime(topic.lastAt, api.now).toLowerCase()}`}
+                  subtitle={`${topic.subject} · ${relativeTime(topic.lastAt, api.now).toLowerCase()}`}
                   title={topic.topic}
                 />
               ))
             ) : (
               <Text style={styles.muted}>Sin temas consultados.</Text>
             )}
-          </Section>
-          <View style={styles.facts}>
-            <Fact label="Tareas del colegio resueltas" value={String(resolvedTasks)} />
-            <Fact label="Pendientes" value={String(pendingTasks)} />
-            <Fact label="Avance curricular" value="No aplica" />
-          </View>
+          </Block>
         </>
       )}
-      <Observations student={student} />
+      <Block
+        right={<Text style={styles.note}>Datos de ejemplo; no son diagnósticos.</Text>}
+        title="Observaciones"
+      >
+        <View style={styles.observations}>
+          <ObservationBox
+            icon={ThumbsUp}
+            items={student.observations.strengths}
+            palette={categories.green}
+            title="Fortalezas"
+          />
+          <ObservationBox
+            icon={TriangleAlert}
+            items={student.observations.difficulties}
+            palette={categories.orange}
+            title="Dificultades observadas"
+          />
+        </View>
+      </Block>
     </>
   );
 
   const activity = events.length ? (
-    <Section title="Historial académico">
+    <Block title="Historial académico">
       <TimelineList events={events} now={api.now} />
-    </Section>
+    </Block>
   ) : (
     <PanelState
       compact
@@ -225,10 +292,10 @@ export function StudentProfilePanel({
 
   const tasks = (
     <>
-      <Section title="Tareas sin calificar">
+      <Block title="Tareas sin calificar">
         {student.pendingTasks.length ? (
           student.pendingTasks.map((task) => (
-            <ItemRow
+            <Row3D
               key={task.id}
               right={
                 <Tag
@@ -245,30 +312,39 @@ export function StudentProfilePanel({
         ) : (
           <Text style={styles.muted}>Sin tareas pendientes.</Text>
         )}
-      </Section>
-      <Section title={isReinforcement ? 'Notas' : 'Notas de práctica'}>
+      </Block>
+      <Block title={isReinforcement ? 'Notas' : 'Notas de práctica'}>
         {!isReinforcement && (
           <Text style={styles.note}>
-            Notas de prácticas de apoyo; no son calificaciones oficiales del colegio.
+            Prácticas de apoyo; no son calificaciones oficiales del colegio.
           </Text>
         )}
         {evaluations.length ? (
           evaluations.map((evaluation) => {
-            const meta = evaluationStatusMeta[evaluation.status];
+            const evalMeta = evaluationStatusMeta[evaluation.status];
+            const grade = evaluation.effectiveGrade;
             return (
-              <ItemRow
+              <Row3D
                 key={evaluation.id}
-                right={
-                  <View style={styles.gradeColumn}>
-                    <Text style={styles.grade}>
-                      {evaluation.effectiveGrade === undefined
-                        ? '—'
-                        : formatGrade(evaluation.effectiveGrade)}
-                      <Text style={styles.gradeUnit}> /20</Text>
+                left={
+                  <ProgressRing
+                    color={
+                      grade !== undefined && grade >= 11
+                        ? categories.green.base
+                        : categories.red.base
+                    }
+                    size={44}
+                    strokeWidth={5}
+                    trackColor={colors.track}
+                    value={((grade ?? 0) / 20) * 100}
+                  >
+                    <Text style={styles.ringValue}>
+                      {grade === undefined ? '—' : formatGrade(grade)}
                     </Text>
-                    <Tag label={meta.label} tone={meta.color} />
-                  </View>
+                  </ProgressRing>
                 }
+                onPress={() => navigate('evaluations', { requestId: evaluation.id })}
+                right={<Tag label={evalMeta.label} tone={evalMeta.color} />}
                 subtitle={`${evaluation.topic} · ${shortDate(evaluation.submittedAt)}`}
                 title={evaluation.title}
               />
@@ -277,26 +353,18 @@ export function StudentProfilePanel({
         ) : (
           <Text style={styles.muted}>Sin evaluaciones.</Text>
         )}
-        {evaluations.length > 0 && (
-          <ActionButton
-            icon={ClipboardCheck}
-            label="Revisar en Evaluaciones"
-            onPress={() => navigate('evaluations')}
-            style={styles.inlineAction}
-          />
-        )}
-      </Section>
+      </Block>
     </>
   );
 
   const attentions = (
     <>
-      <Section title="Solicitudes y atenciones">
+      <Block title="Solicitudes y atenciones">
         {requests.length ? (
           requests.map((request) => {
-            const meta = requestStatusMeta(request);
+            const reqMeta = requestStatusMeta(request);
             return (
-              <ItemRow
+              <Row3D
                 key={request.id}
                 onPress={() =>
                   navigate('attention', {
@@ -309,7 +377,7 @@ export function StudentProfilePanel({
                     requestId: request.id,
                   })
                 }
-                right={<Tag label={meta.label} tone={meta.color} />}
+                right={<Tag label={reqMeta.label} tone={reqMeta.color} />}
                 subtitle={`${request.subject} · ${dayLabel(request.createdAt, api.now)} · espera ${duration(
                   waitingMinutes(request, api.now),
                 )}`}
@@ -320,18 +388,18 @@ export function StudentProfilePanel({
         ) : (
           <Text style={styles.muted}>Sin atenciones.</Text>
         )}
-      </Section>
-      <Section title="Asesorías">
+      </Block>
+      <Block title="Asesorías">
         {appointments.length ? (
           appointments.map((item) => {
-            const meta = appointmentMeta[item.status];
+            const apMeta = appointmentMeta[item.status];
             return (
-              <ItemRow
+              <Row3D
                 key={item.id}
                 onPress={() =>
                   navigate('attention', { attentionsView: 'scheduled', requestId: item.id })
                 }
-                right={<Tag label={meta.label} tone={meta.color} />}
+                right={<Tag label={apMeta.label} tone={apMeta.color} />}
                 subtitle={`${dayLabel(item.startsAt, api.now)} · ${item.durationMin} min · ${item.subject}`}
                 title={item.topic}
               />
@@ -340,7 +408,7 @@ export function StudentProfilePanel({
         ) : (
           <Text style={styles.muted}>Sin asesorías programadas.</Text>
         )}
-      </Section>
+      </Block>
     </>
   );
 
@@ -348,53 +416,43 @@ export function StudentProfilePanel({
 
   return (
     <Card style={styles.card}>
-      <View style={styles.header}>
-        <StudentAvatar
-          initials={student.initials}
-          size={56}
-          tone={statusMeta[student.status].color}
-        />
-        <View style={styles.headerText}>
+      <DetailBanner
+        clay={{ kind: 'student', palette }}
+        height={72}
+        pill={{ color: brand.blueDeep, label: modalityMeta[student.modality].label }}
+        uid={`profile-${student.id}`}
+      />
+      <View style={styles.head}>
+        <View style={styles.headText}>
           <Text numberOfLines={1} style={styles.name}>
             {student.name}
           </Text>
           <Text numberOfLines={1} style={styles.muted}>
             {seatLabel(student, api.classrooms)}
           </Text>
-          <View style={styles.chips}>
-            <ModalityTag short={false} value={student.modality} />
-            <StatusChip value={student.status} />
-            <ConnectionTag value={student.connection} />
-          </View>
         </View>
-        <ActionButton
-          icon={MonitorPlay}
-          label="Ver en el aula"
-          onPress={() =>
-            navigate('classroom', { classroomId: student.classroomId, studentId: student.id })
-          }
-        />
+        <StatusChip value={student.status} />
+        <ConnectionTag value={student.connection} />
       </View>
 
       <View style={styles.facts}>
-        <Fact
+        <SceneFact
           label="Promedio"
-          value={
-            student.average === undefined
-              ? 'Sin evaluaciones'
-              : `${formatGrade(student.average)} / 20`
-          }
+          palette={categories.orange}
+          value={student.average === undefined ? 'Sin notas' : `${formatGrade(student.average)}/20`}
         />
-        <Fact
-          label="Avance curricular"
+        <SceneFact
+          label="Avance"
+          palette={BRAND}
           value={
             isReinforcement && student.curricularProgress !== undefined
               ? `${student.curricularProgress} %`
               : 'No aplica'
           }
         />
-        <Fact
+        <SceneFact
           label="Última actividad"
+          palette={categories.green}
           value={
             student.lastActivityAt ? relativeTime(student.lastActivityAt, api.now) : 'Sin datos'
           }
@@ -403,15 +461,12 @@ export function StudentProfilePanel({
 
       <SegmentedTabs
         accessibilityLabel="Secciones del expediente"
+        fill
         onChange={setTab}
         options={[
           { key: 'summary', label: 'Resumen' },
           { count: events.length, key: 'activity', label: 'Actividad' },
-          {
-            count: student.pendingTasks.length + evaluations.length,
-            key: 'tasks',
-            label: 'Tareas y notas',
-          },
+          { count: student.pendingTasks.length + evaluations.length, key: 'tasks', label: 'Notas' },
           { count: requests.length + appointments.length, key: 'attention', label: 'Atenciones' },
         ]}
         value={tab}
@@ -420,42 +475,81 @@ export function StudentProfilePanel({
       <ScrollView contentContainerStyle={styles.scroll} nestedScrollEnabled style={styles.fill}>
         {content}
       </ScrollView>
+
+      <ActionRow>
+        <ActionButton
+          icon={MonitorPlay}
+          label="Ver en el aula"
+          onPress={() =>
+            navigate('classroom', { classroomId: student.classroomId, studentId: student.id })
+          }
+          style={styles.fill}
+        />
+        {openRequest ? (
+          <ActionButton
+            icon={openRequest.status === 'ACTIVE' ? Headset : ArrowRight}
+            label={openRequest.status === 'ACTIVE' ? 'Ir al caso' : 'Ver solicitud'}
+            onPress={() =>
+              navigate('attention', {
+                attentionsView: openRequest.status === 'ACTIVE' ? 'active' : 'pending',
+                requestId: openRequest.id,
+              })
+            }
+            style={styles.fill}
+            variant="primary"
+          />
+        ) : (
+          evaluations.length > 0 && (
+            <ActionButton
+              icon={ClipboardCheck}
+              label="Evaluaciones"
+              onPress={() => navigate('evaluations', { requestId: evaluations[0]?.id })}
+              style={styles.fill}
+              variant="primary"
+            />
+          )
+        )}
+      </ActionRow>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, gap: 12, minHeight: 0, padding: spacing.md },
+  card: { flex: 1, gap: 12, minHeight: 0, padding: 12 },
   fill: { flex: 1 },
-  scroll: { gap: spacing.md, paddingBottom: spacing.md },
-  header: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-  headerText: { flex: 1, gap: 2, minWidth: 0 },
-  name: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 20 },
-  chips: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  scroll: { gap: spacing.md, paddingBottom: spacing.md, paddingHorizontal: 2 },
+  head: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 6 },
+  headText: { flex: 1, minWidth: 0 },
+  name: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 20, letterSpacing: -0.4 },
   muted: { color: colors.textMuted, fontFamily: fontFamily.regular, fontSize: 12 },
   note: {
     color: colors.textMuted,
     fontFamily: fontFamily.medium,
-    fontSize: 12,
+    fontSize: 11,
     fontStyle: 'italic',
   },
   body: { color: colors.text, fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
-  facts: { flexDirection: 'row', gap: spacing.sm },
-  fact: {
-    backgroundColor: colors.background,
-    borderRadius: radius.chip,
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-    padding: 10,
+  facts: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: 2 },
+  block: { gap: 8 },
+  blockHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
   },
-  factLabel: { color: colors.textMuted, fontFamily: fontFamily.medium, fontSize: 11 },
-  factValue: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 15 },
-  section: { gap: spacing.sm },
-  sectionTitle: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 15 },
-  course: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-  courseThumb: { height: 52, width: 52 },
-  courseBody: { flex: 1, gap: 4, minWidth: 0 },
+  blockTitle: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 14 },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: 58,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  rowBody: { flex: 1, gap: 3, minWidth: 0 },
+  rowTitle: { color: colors.text, flexShrink: 1, fontFamily: fontFamily.semibold, fontSize: 14 },
+  course: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 8 },
+  courseThumb: { height: 56, width: 56 },
   courseHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   courseValue: {
     color: brand.blueDeep,
@@ -463,30 +557,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginLeft: 'auto',
   },
-  item: {
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    borderRadius: radius.chip,
-    flexDirection: 'row',
-    gap: spacing.sm,
-    minHeight: 56,
-    paddingHorizontal: 12,
-    paddingVertical: spacing.sm,
-  },
-  itemPressed: { backgroundColor: colors.track },
-  itemBody: { flex: 1, gap: 2, minWidth: 0 },
-  itemTitle: { color: colors.text, flexShrink: 1, fontFamily: fontFamily.semibold, fontSize: 14 },
-  gradeColumn: { alignItems: 'flex-end', gap: 4 },
-  grade: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 16 },
-  gradeUnit: { color: colors.textMuted, fontFamily: fontFamily.medium, fontSize: 12 },
-  inlineAction: { alignSelf: 'flex-start' },
+  ringValue: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 12 },
   observations: { flexDirection: 'row', gap: spacing.sm },
-  observationBox: {
-    backgroundColor: colors.background,
-    borderRadius: radius.chip,
-    flex: 1,
-    gap: 6,
-    padding: 12,
-  },
-  observationTitle: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 13 },
+  observation: { borderRadius: radius.chip, flex: 1, gap: 6, overflow: 'hidden', padding: 12 },
+  observationHeader: { alignItems: 'center', flexDirection: 'row', gap: 6 },
+  observationTitle: { fontFamily: fontFamily.bold, fontSize: 13 },
+  actions: { flexDirection: 'row', gap: spacing.sm },
 });

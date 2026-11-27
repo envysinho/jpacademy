@@ -302,3 +302,10 @@ Ver [`PENDIENTES.md`](PENDIENTES.md) (lista única).
 - Conflictos resueltos: `roleNavigation.ts` (iconos de Claude con la clave `attention` de Codex) y `TeacherPortalScreen.tsx` (versión de Claude con el proveedor y las pantallas de Codex).
 - Verificado: build de `@academy/shared`, typecheck y lint de móvil, y prueba de lógica con Node (atención única, liberar cupo, coherencia de la semilla). En el emulador: login docente, Inicio, Aula en vivo y Atenciones → Pendientes.
 - No verificado en pantalla: tomar → chat → finalizar, Estudiantes, Programadas, Historial y vistas < 760 dp.
+
+### 2026-11-27 UTC — Claude (portal docente con la línea 3D del alumno)
+
+- Pedido del usuario: todo el portal docente con el mismo diseño 3D del alumno (se descarta la variante sobria; D-24 actualizada, ESTILO_VISUAL §10 reescrita). Trabajo directo en `main`.
+- Rehechos: Inicio, Aula en vivo, Estudiantes, Atenciones, y la presentación de Evaluaciones y Estadísticas de Codex (su lógica y contratos intactos). Nuevos componentes 3D en `features/teacher/components`; `Clay3DIcon` con `headset`, `board`, `chart` y `chat`; sidebar docente con iconos de arcilla.
+- Coherencia: el promedio por alumno y del grupo se calcula desde las notas vigentes del store (se actualiza al corregir y coincide entre Inicio y Estadísticas).
+- Verificado: typecheck, lint, prueba de lógica y emulador con sidebar plegado y desplegado, incluidos los flujos de atención y de corrección. Detalle en [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md) §6.

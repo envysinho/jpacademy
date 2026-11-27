@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, radius, spacing } from '@/theme';
+import { Raised3D } from '@/components/Raised3D';
+import { colors, fontFamily, spacing, status } from '@/theme';
 
 import type { StudentRecord, TimelineEvent } from '../ui/portalContract';
 import { relativeTime } from '../ui/time';
@@ -8,8 +9,8 @@ import { relativeTime } from '../ui/time';
 import { timelineMeta } from './statusVisuals';
 
 /**
- * Historial académico: icono por tipo, título, detalle, tipo y fecha. Solo actividad dentro
- * de la app (no hay navegación externa, cámara ni micrófono).
+ * Historial académico: icono 3D por tipo (canto del color), título, detalle, tipo y fecha.
+ * Solo actividad dentro de la app (no hay navegación externa, cámara ni micrófono).
  */
 export function TimelineList({
   events,
@@ -22,16 +23,23 @@ export function TimelineList({
   students?: StudentRecord[];
 }) {
   return (
-    <View style={styles.list}>
+    <View>
       {events.map((event, index) => {
         const meta = timelineMeta[event.kind];
+        const palette = status[meta.color];
         const student = students?.find((item) => item.id === event.studentId);
         return (
           <View key={event.id} style={styles.row}>
             <View style={styles.rail}>
-              <View style={styles.icon}>
-                <meta.icon color={colors.text} size={15} strokeWidth={2.2} />
-              </View>
+              <Raised3D
+                depth={3}
+                faceStyle={styles.icon}
+                palette={palette}
+                radius={12}
+                variant="soft"
+              >
+                <meta.icon color={palette.ink} size={16} strokeWidth={2.4} />
+              </Raised3D>
               {index < events.length - 1 && <View style={styles.line} />}
             </View>
             <View style={styles.body}>
@@ -52,19 +60,11 @@ export function TimelineList({
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 0 },
-  row: { flexDirection: 'row', gap: 12, minHeight: 56 },
-  rail: { alignItems: 'center', width: 32 },
-  icon: {
-    alignItems: 'center',
-    backgroundColor: colors.track,
-    borderRadius: radius.pill,
-    height: 32,
-    justifyContent: 'center',
-    width: 32,
-  },
-  line: { backgroundColor: colors.border, flex: 1, marginVertical: 2, width: 2 },
-  body: { flex: 1, gap: 2, paddingBottom: spacing.sm, paddingTop: 5 },
+  row: { flexDirection: 'row', gap: 12, minHeight: 60 },
+  rail: { alignItems: 'center', width: 36 },
+  icon: { alignItems: 'center', height: 34, justifyContent: 'center', width: 34 },
+  line: { backgroundColor: colors.border, flex: 1, marginVertical: 3, width: 2 },
+  body: { flex: 1, gap: 2, paddingBottom: spacing.sm, paddingTop: 6 },
   title: { color: colors.text, fontFamily: fontFamily.medium, fontSize: 14, lineHeight: 19 },
   student: { fontFamily: fontFamily.bold },
   meta: { color: colors.textMuted, fontFamily: fontFamily.regular, fontSize: 12 },

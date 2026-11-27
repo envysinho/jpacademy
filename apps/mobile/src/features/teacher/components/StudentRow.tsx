@@ -1,34 +1,31 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { brand, colors, fontFamily, radius, spacing, type StatusColor } from '@/theme';
-
-import { StudentAvatar } from './StudentAvatar';
+import { SoftScene } from '@/components/SoftScene';
+import { brand, colors, fontFamily, radius, shadows, spacing } from '@/theme';
 
 /**
- * Fila de lista del portal docente (alumnos, solicitudes, historial): avatar, título, meta y
- * un elemento a la derecha. Seleccionada = fondo `blueSoft` + borde `blue` (sin escena 3D).
+ * Fila de lista del portal docente, idéntica a la fila de Tareas del alumno: miniatura 3D,
+ * título, subtítulo y elemento a la derecha. Seleccionada = `blueSoft` + escena + sombra.
  */
 export function StudentRow({
   accessibilityLabel,
-  initials,
   meta,
   onPress,
   right,
   selected = false,
   subtitle,
+  thumb,
   title,
-  tone,
 }: {
   accessibilityLabel?: string;
-  initials: string;
   meta?: ReactNode;
   onPress?: () => void;
   right?: ReactNode;
   selected?: boolean;
   subtitle?: string;
+  thumb: ReactNode;
   title: string;
-  tone?: StatusColor;
 }) {
   return (
     <Pressable
@@ -37,9 +34,14 @@ export function StudentRow({
       accessibilityState={{ selected }}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        selected && styles.selected,
+        pressed && !selected && styles.pressed,
+      ]}
     >
-      <StudentAvatar initials={initials} size={40} tone={tone} />
+      {selected && <SoftScene base={brand.blue} />}
+      {thumb}
       <View style={styles.body}>
         <Text numberOfLines={1} style={styles.title}>
           {title}
@@ -59,18 +61,16 @@ export function StudentRow({
 const styles = StyleSheet.create({
   row: {
     alignItems: 'center',
-    borderColor: 'transparent',
     borderRadius: radius.chip,
-    borderWidth: 2,
     flexDirection: 'row',
-    gap: 12,
-    minHeight: 64,
-    paddingHorizontal: 10,
-    paddingVertical: spacing.sm,
+    gap: spacing.md,
+    minHeight: 76,
+    overflow: 'hidden',
+    padding: 10,
   },
-  selected: { backgroundColor: brand.blueSoft, borderColor: brand.blue },
+  selected: { backgroundColor: brand.blueSoft, ...shadows.card },
   pressed: { backgroundColor: colors.track },
-  body: { flex: 1, gap: 2, minWidth: 0 },
-  title: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 15 },
-  subtitle: { color: colors.textMuted, fontFamily: fontFamily.regular, fontSize: 12 },
+  body: { flex: 1, gap: 3, minWidth: 0 },
+  title: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 16 },
+  subtitle: { color: colors.textMuted, fontFamily: fontFamily.regular, fontSize: 13 },
 });

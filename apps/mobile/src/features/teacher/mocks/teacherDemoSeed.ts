@@ -9,8 +9,6 @@
  */
 import type { Evaluation, StudentSummary, TeacherPortalSnapshot } from '@academy/shared';
 
-import type { CourseColor, CourseIcon } from '@/features/dashboard/mocks/studentCourses';
-
 import type {
   AcademicStatus,
   ActivityKind,
@@ -28,6 +26,7 @@ import type {
   TimelineEvent,
   TimelineKind,
 } from '../ui/portalContract';
+import { subjectVisual } from '../components/subjectVisuals';
 import { toAcademyIso } from '../ui/time';
 
 /**
@@ -57,13 +56,7 @@ export const classroomsSeed: Classroom[] = [
   { columns: 3, desks: grid('B', 3, 2), id: 'room-b', name: 'Aula B' },
 ];
 
-const SUBJECT_VISUAL: Record<string, { color: CourseColor; icon: CourseIcon }> = {
-  'Ciencia y Tecnología': { color: 'green', icon: 'flask' },
-  Comunicación: { color: 'red', icon: 'book' },
-  Historia: { color: 'orange', icon: 'landmark' },
-  Inglés: { color: 'blue', icon: 'globe' },
-  Matemática: { color: 'brand', icon: 'sigma' },
-};
+const SUBJECT_VISUAL = (subject: string) => subjectVisual(subject);
 
 type Seed = {
   activity?: [ActivityKind, string, number?];
@@ -393,7 +386,7 @@ function coursesFor(seed: Seed): StudentProfile['courses'] {
   return subjects.map((subject, index) => ({
     average:
       index === 2 ? undefined : seed.average === undefined ? undefined : seed.average + index,
-    ...SUBJECT_VISUAL[subject],
+    ...SUBJECT_VISUAL(subject),
     id: `${seed.id}-c${index}`,
     progress: Math.max(0, Math.min(100, base - index * 17)),
     title: subject,

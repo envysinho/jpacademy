@@ -44,9 +44,20 @@ export function Tag({
 }
 
 /** Estado académico: color + icono + etiqueta (no depende solo del color). */
-export function StatusChip({ size, value }: { size?: 'sm' | 'md'; value: AcademicStatus }) {
+export function StatusChip({
+  short = false,
+  size,
+  value,
+}: {
+  /** Etiqueta corta para filas estrechas (la completa queda en accesibilidad). */
+  short?: boolean;
+  size?: 'sm' | 'md';
+  value: AcademicStatus;
+}) {
   const meta = statusMeta[value];
-  return <Tag icon={meta.icon} label={meta.label} size={size} tone={meta.color} />;
+  return (
+    <Tag icon={meta.icon} label={short ? meta.short : meta.label} size={size} tone={meta.color} />
+  );
 }
 
 export function ModalityTag({ short = true, value }: { short?: boolean; value: Modality }) {

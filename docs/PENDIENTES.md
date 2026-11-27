@@ -55,7 +55,8 @@ Cada una sigue el orden de `HANDOFF.md`.
   - [x] Sidebar con logo y estética del login (ver `DASHBOARD.md` §0.1).
   - [ ] Conectar los ítems del sidebar a rutas reales de Expo Router (hoy `DashboardScreen` guarda la sección activa en estado local).
   - [x] Portal docente visual (prototipo, datos simulados): Inicio, Aula en vivo, Estudiantes, Atenciones (Claude) + Evaluaciones y Estadísticas (Codex). Ver [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md).
-  - [ ] Portal docente: validar en pantalla el flujo «Tomar atención → chat → finalizar» y las vistas apiladas < 760 dp (no verificados visualmente en esta sesión).
+  - [x] Portal docente con la línea 3D del alumno; flujos de atención y corrección verificados en el emulador.
+  - [ ] Portal docente: vistas apiladas < 760 dp y tablet física (no verificadas).
   - [ ] Portal docente (diciembre): asignación de alumnos, FIFO/prioridad, especialidades, transferencias, eventos en tiempo real, chat real, Meet, evidencias reales, métricas definitivas.
   - [ ] Contrato docente: añadir al contrato compartido el tipo de motivo (`EXPLICIT`/`AI_ESCALATION`), el resultado de la atención y los datos de presentación que hoy viven en `mocks/teacherDemoSeed.ts`; las horas de `takeHelpRequest`/`resolveActiveAttention` son fijas en el servicio demo.
   - [ ] Vista de administrador (hoy solo navegación provisional).

@@ -12,6 +12,17 @@ import type {
 } from './portalContract';
 import { minutesBetween, timeOf } from './time';
 
+/**
+ * Promedio del grupo = media de las notas vigentes de todas las evaluaciones (misma definición
+ * en Inicio y Estadísticas). Sin evaluaciones → `undefined`, nunca cero.
+ */
+export function gradesAverage(evaluations: TeacherPortalApi['evaluations']) {
+  const grades = evaluations
+    .map((item) => item.effectiveGrade)
+    .filter((value): value is number => value !== undefined);
+  return grades.length ? grades.reduce((sum, value) => sum + value, 0) / grades.length : undefined;
+}
+
 /** Promedio sin contar a quien no tiene evaluaciones (nunca como cero). */
 export function groupAverage(students: StudentRecord[]) {
   const graded = students.filter((student) => student.average !== undefined);
@@ -35,10 +46,10 @@ export function resolvedRequests(requests: HelpRequest[]) {
     .sort((a, b) => timeOf(b.resolvedAt) - timeOf(a.resolvedAt));
 }
 
-export function homeMetrics(api: Pick<TeacherPortalApi, 'requests' | 'students'>) {
-  const { requests, students } = api;
+export function homeMetrics(api: Pick<TeacherPortalApi, 'evaluations' | 'requests' | 'students'>) {
+  const { evaluations, requests, students } = api;
   return {
-    average: groupAverage(students),
+    average: gradesAverage(evaluations),
     gradedCount: students.filter((student) => student.average !== undefined).length,
     intervention: students.filter((student) => student.status === 'NEEDS_INTERVENTION').length,
     online: students.filter((student) => student.connection === 'ONLINE').length,

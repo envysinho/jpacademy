@@ -32,49 +32,54 @@ Inicio · Aula en vivo · Estudiantes · Atenciones          Evaluaciones · Est
 - **Atención única**: `takeRequest` llama a `takeHelpRequest` del servicio, que rechaza una segunda activa (`ActiveAttentionExistsError`). La UI además deshabilita «Tomar atención» y explica el motivo.
 - **Semilla común** (`mocks/teacherDemoSeed.ts`): 21 alumnos ficticios en 2 aulas (9 y 6 carpetas), 7 solicitudes (4 pendientes, 3 cerradas), 32 evaluaciones (3 con revisión solicitada, 1 corregida) y 6 asesorías. El promedio de cada alumno es la media de sus evaluaciones; quien no tiene evaluaciones queda sin promedio.
 
-## 3. Módulos
+## 3. Módulos (línea 3D del alumno, D-24)
 
 | Módulo | Contenido |
 | --- | --- |
-| Shell | Sidebar existente con 6 ítems Lucide (`home`, `classroom`, `students`, `attention`, `evaluations`, `statistics`) y contador de pendientes en Atenciones. Pila de origen para «Volver». Barra azul «Atención activa» en todas las secciones salvo dentro de la atención. Estados de carga y error. |
-| Inicio | Saludo, fecha y disponibilidad simulada; 4 indicadores (conectados, pendientes, intervención y promedio) que abren su módulo con filtro; acceso a pendientes si no hay atención activa; «Requieren atención» y «Actividad reciente del aula». |
-| Aula en vivo | Selector de aula y métricas; plano 2D con carpetas de 2 asientos (columnas según los datos), asiento libre, selección por alumno, leyenda con contadores. Panel: estado, modalidad, asiento, conexión, última actividad, tema, actividad actual (avance del video), avance, promedio, intentos, actividad reciente y control demo. Acciones: expediente y abrir solicitud (nunca inicia una atención). |
-| Estudiantes | Buscador (sin tildes), modalidad con contadores y filtro de estado; expediente con Resumen (cursos en reforzamiento; temas, tareas y «No aplica» en acompañamiento; observaciones de ejemplo), Actividad (historial académico), Tareas y notas (evaluaciones del store; «no son calificaciones oficiales del colegio» en acompañamiento) y Atenciones (solicitudes y asesorías del alumno). |
-| Atenciones | 4 indicadores-selector: **Pendientes** (lista + detalle con motivo, tarea, intentos, evidencias ficticias y conversación IA; «Tomar atención» o bloqueo explicado), **Atención activa** (chat simulado, contexto, «Asesoría por Meet» como modal demo y «Finalizar» con resultado y resumen opcional), **Programadas** (agenda por día, solo consulta) e **Historial** (solo lectura: espera, duración, resultado, resumen y chat). |
+| Shell | Sidebar existente con iconos de arcilla para los 6 módulos (`home`, `classroom`, `students`, `attention`, `evaluations`, `statistics`) y contador de pendientes. Pila de origen para «Volver a…». Barra azul «Atención activa» en todas las secciones salvo Inicio y la propia atención. Estados de carga y error. |
+| Inicio | Tarjeta destacada azul (saludo, situación, chips de vidrio con pendientes/intervención/disponibilidad simulada, botón 3D al caso o a pendientes). «Tu aula ahora» (cuadrícula 3D de asientos por estado). «Requieren atención» (filas 3D). «Actividad reciente». «Promedio» (distribución 3D de notas). |
+| Aula en vivo | 3 `SceneStatTile` (en línea, necesitan apoyo, asientos libres). Plano sobre «suelo» con escena: pizarra 3D, carpetas `Raised3D` de dos asientos con figura de arcilla del color del estado, icono de estado y conexión, asiento libre. Selector de aula 3D. Leyenda de los estados presentes. Panel: portada 3D, nombre, asiento, modalidad, conexión, actividad actual (avance del video), avance/promedio/intentos con escena, actividad reciente, control demo y acciones. |
+| Estudiantes | Buscador, modalidad (pestañas 3D) y filtro de estado (píldoras 3D). Filas con figura 3D por estado y promedio. Expediente con portada 3D, datos con escena y pestañas Resumen / Actividad / Notas / Atenciones, distintas por modalidad. |
+| Atenciones | Selector de 4 `SceneStatTile`: **Pendientes** (filas con portada de la materia, espera, motivo; detalle con portada, motivo, tarea, evidencias 3D, conversación IA, «Tomar atención» o bloqueo explicado), **Activa** (chat con burbujas del alumno, contexto con escena, «Asesoría por Meet» demo con icono de Meet, «Finalizar» con resultado 3D y resumen), **Programadas** (agenda tipo calendario: hoy y lo próximo primero) e **Historial** (resultado con escena, tiempos, resumen, chat, solo lectura). |
+| Evaluaciones | Lógica y contrato de Codex; presentación rehecha. 4 `SceneStatTile` como filtro. Filas con portada de la materia y anillo de nota. Detalle con portada, nota vigente con escena (verde ≥ 11 / roja < 11) y nota original de IA. Evidencia 3D, retroalimentación IA, historial de correcciones. Modal «Corregir calificación» (0–20 + motivo; conserva original, autor y fecha). |
+| Estadísticas | Lógica de Codex sustituida por métricas **derivadas** del estado común: 4 `SceneStatTile` (promedio, aprobadas, atenciones resueltas, espera media), distribución 3D de notas, temas con más solicitudes y promedio por materia con portadas. Filtro de modalidad 3D. Unidad y denominador en cada cifra. |
 
 ## 4. Archivos
 
-**Nuevos (Claude)**, en `apps/mobile/src/features/teacher/`:
+**Claude**, en `apps/mobile/src/features/teacher/`:
 
-- `screens/`: `TeacherPortalScreen.tsx` (reemplaza el placeholder de Codex y conserva su proveedor y sus claves), `TeacherHome.tsx`, `LiveClassroom.tsx`, `TeacherStudents.tsx` y `Attentions.tsx`.
-- `components/`: `ActionButton`, `ActiveAttentionBar`, `AttentionParts` (bloques, chat y modales Meet/Finalizar), `Chips` (`Tag`, `StatusChip`, `ModalityTag`, `ConnectionTag`, `DemoTag`), `ClassroomPlan`, `MetricTile`, `PanelState`, `ScreenHeader`, `SearchField`, `SegmentedTabs`, `StudentAvatar`, `StudentLivePanel`, `StudentProfilePanel`, `StudentRow`, `TimelineList` y `statusVisuals.ts`.
-- `ui/`: `portalContract.ts` (modelo de vista), `TeacherPortalData.tsx` (adaptador), `selectors.ts`, `navigation.ts` y `time.ts`.
-- `mocks/teacherDemoSeed.ts`: semilla común.
+- `screens/`: `TeacherPortalScreen`, `TeacherHome`, `LiveClassroom`, `TeacherStudents`, `Attentions`; también `EvaluationsScreen` y `StatisticsScreen` (presentación rehecha sobre la lógica y los contratos de Codex).
+- `components/`: `ActionButton` (+ `ActionRow`), `ActiveAttentionBar`, `AttentionParts`, `BackBar`, `Chips`, `ClassroomPlan`, `CountChip`, `DetailBanner`, `Notice`, `PanelState`, `SceneFact`, `SearchField`, `SegmentedTabs`, `StudentAvatar`, `StudentLivePanel`, `StudentProfilePanel`, `StudentRow`, `StudentThumb`, `TeacherHero`, `TimelineList`, `statusVisuals.ts` y `subjectVisuals.ts`.
+- `ui/`: `portalContract.ts`, `TeacherPortalData.tsx` (adaptador), `selectors.ts`, `navigation.ts` y `time.ts`.
+- `mocks/teacherDemoSeed.ts`.
 
-**Modificados (Claude):**
+**Compartidos** (cambios aditivos):
 
-- `theme/index.ts`: tokens `status`, aditivo.
-- `features/dashboard/components/Sidebar.tsx`: `badge` opcional; sin cambio para el alumno.
-- `features/dashboard/config/roleNavigation.ts`: ítems `TEACHER` y campo `badge`.
-- `features/teacher/data/mockTeacherPortalService.ts` (Codex): solo `initialSnapshot` pasa a la semilla común; la lógica no cambia.
-- Documentación: `ESTILO_VISUAL.md` §10, `DECISIONS.md`, `PENDIENTES.md`, `HANDOFF.md` y este archivo. La especificación pasó a `docs/`.
+- `components/Clay3DIcon.tsx`: figuras `headset`, `board`, `chart` y `chat`.
+- `theme/index.ts`: `status`.
+- `features/dashboard/components/Sidebar.tsx`: `badge`.
+- `features/dashboard/config/roleNavigation.ts`: ítems `TEACHER` con `clay`.
 
-**Sin cambios:** pantallas del alumno (ambas modalidades), login, `AuthSession` y Evaluaciones/Estadísticas de Codex.
+**Codex sin cambios de lógica:** `data/TeacherPortalSession.tsx`, `data/mockTeacherPortalService.ts` (solo usa la semilla común) y `packages/shared/src/teacherPortal.ts`.
 
-## 5. Componentes reutilizados
+## 5. Componentes reutilizados del alumno
 
-`DashboardShell`, `Sidebar`, `Card`, `FadeIn`, `Raised3D`, `ProgressBar`, `SoftScene` y `Clay3DIcon` (solo en estados vacíos), `CardHeader` (Inicio), `CourseBanner` (miniaturas 3D de cursos en el expediente), `GoogleMeetIcon` (modal demo), tokens `brand`, `colors`, `categories`, `radius`, `shadows` y `spacing`. Mismos patrones de pestañas, buscador y lista + detalle que el alumno (ESTILO_VISUAL §6.1).
+`DashboardShell`, `Sidebar`, `Card`, `FadeIn`, `Raised3D`, `SceneStatTile`, `SoftScene`, `Clay3DIcon`, `ProgressBar`, `ProgressRing`, `CardHeader` (con `clay`), `CourseBanner` (portadas de materia), `GoogleMeetIcon`, `PROVISIONAL_PASSING_GRADE` y los tokens `brand`, `colors`, `categories`, `radius`, `shadows` y `spacing`.
 
-## 6. Pruebas realizadas
+## 6. Pruebas realizadas (2026-11-27)
 
-- `pnpm --filter @academy/shared build`, `pnpm --filter @academy/mobile typecheck` y `lint`: sin errores. Prettier aplicado solo a los archivos de Claude.
-- Prueba de lógica con Node (servicio de Codex + semilla común): 21 alumnos con perfil y asiento válido sin duplicados, promedios entre 0 y 20, acompañamiento sin avance curricular, promedio solo si hay evaluaciones, segunda atención rechazada, una sola activa, finalizar libera el cupo y quedan 2 pendientes.
-- Emulador `Tablet_Academy_8_7` (horizontal): login docente, Inicio (sidebar plegado y desplegado), Aula en vivo (plano, panel y leyenda) y Atenciones → Pendientes. A raíz de la revisión se corrigieron etiquetas truncadas de los indicadores y del botón del panel del aula.
-- **No verificado en pantalla**: tomar atención → chat → finalizar (Expo Go se recargó por el emulador compartido; la lógica sí está probada), Estudiantes, Programadas, Historial, Evaluaciones/Estadísticas con la semilla nueva y vistas apiladas < 760 dp.
+- `pnpm --filter @academy/mobile typecheck` y `lint`: sin errores ni avisos. Prettier aplicado a los archivos del portal docente.
+- Prueba de lógica con Node (servicio de Codex + semilla común): coherencia de la semilla, segunda atención rechazada por el servicio, finalizar libera el cupo.
+- Emulador `Tablet_Academy_8_7` (horizontal), con el Metro del usuario (8081) sobre `main`, varias rondas de corrección:
+  - Inicio, Aula en vivo, Estudiantes (expediente y Notas), Atenciones (Pendientes, Activa, Programadas, Historial), Evaluaciones y Estadísticas, con el sidebar plegado y desplegado.
+  - Flujos completos: **tomar atención → chat → finalizar** (el cupo se libera, el historial y los contadores se actualizan) y **corregir calificación** (el contador de revisión baja, se conserva la nota original y el promedio del grupo se recalcula igual en Inicio y Estadísticas).
+- Corregido en esas rondas: título tapado en la tarjeta destacada, chips largos, cuadrícula de asientos aplastada, leyenda que tapaba carpetas, botones truncados en paneles estrechos (`ActionRow`), pestañas truncadas, tarjetas de cuatro con texto desbordado, agenda que empezaba por el pasado, color de la nota desaprobada y promedio del grupo distinto entre Inicio y Estadísticas.
+- No verificado: vistas apiladas < 760 dp (el AVD no llega a ese ancho) y tablet física.
 
 ## 7. Pendientes y límites
 
 - Confirmar D-26 (botón Meet demo) frente a D-17.
+- Al recargar en caliente se reinician el chat demo y la navegación (el estado del servicio se conserva).
 - Contrato compartido sin tipo de motivo, sin resultado de atención y sin datos de presentación (hoy en la semilla y en la sesión visual). Las horas de tomar y finalizar son fijas en el servicio demo (14:30 y 14:48 UTC), por eso el reloj demo arranca a las 09:30 de la academia.
 - El chat, la disponibilidad, el resultado y el control demo viven solo en la sesión visual; al recargar, el servicio de Codex conserva su estado en memoria, pero el chat no.
 - Para diciembre (no implementado): asignación y FIFO, especialidades, transferencias, generación de ejercicios por el docente, métricas definitivas y backend.

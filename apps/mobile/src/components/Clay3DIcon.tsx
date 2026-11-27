@@ -30,7 +30,11 @@ export type Clay3DKind =
   | 'clock'
   | 'trophy'
   | 'monitor'
-  | 'student';
+  | 'student'
+  | 'headset'
+  | 'board'
+  | 'chart'
+  | 'chat';
 export type ClayPalette = { base: string; ink: string; soft: string };
 
 const WHITE = colors.surface;
@@ -266,15 +270,120 @@ function Student({ hl, palette }: PartProps) {
   );
 }
 
+/** Auriculares con micrófono (atenciones del docente). */
+function Headset({ hl, palette }: PartProps) {
+  const band = 'M20 58 Q20 16 50 16 Q80 16 80 58';
+  return (
+    <G>
+      <Path
+        d={band}
+        fill="none"
+        stroke={palette.ink}
+        strokeLinecap="round"
+        strokeWidth={10}
+        transform="translate(2 4)"
+      />
+      <Path d={band} fill="none" stroke={palette.base} strokeLinecap="round" strokeWidth={10} />
+      <Path
+        d={band}
+        fill="none"
+        stroke={WHITE}
+        strokeLinecap="round"
+        strokeOpacity={0.35}
+        strokeWidth={3}
+        transform="translate(-1 -2)"
+      />
+      <Solid d={rr(8, 46, 24, 38, 11)} hl={hl} palette={palette} />
+      <Solid d={rr(68, 46, 24, 38, 11)} hl={hl} palette={palette} />
+      <Path d={rr(14, 52, 8, 22, 4)} fill={WHITE} opacity={0.55} />
+      <Path
+        d="M78 82 Q74 94 58 92"
+        fill="none"
+        stroke={palette.ink}
+        strokeLinecap="round"
+        strokeWidth={5}
+      />
+      <Circle cx={54} cy={92} fill={palette.ink} r={6} />
+      <Circle cx={53} cy={90} fill={palette.base} r={5} />
+    </G>
+  );
+}
+
+/** Pizarra en caballete (aula en vivo). */
+function Board({ hl, palette }: PartProps) {
+  return (
+    <G>
+      <Path
+        d="M30 70 L20 94 M70 70 L80 94"
+        stroke={palette.ink}
+        strokeLinecap="round"
+        strokeWidth={6}
+      />
+      <Solid d={rr(8, 12, 84, 60, 11)} hl={hl} palette={palette} />
+      <Path d={rr(16, 20, 68, 44, 6)} fill={WHITE} />
+      <Path
+        d="M26 34 H54 M26 44 H66 M26 54 H44"
+        stroke={palette.base}
+        strokeLinecap="round"
+        strokeOpacity={0.55}
+        strokeWidth={4.5}
+      />
+      <Circle cx={68} cy={33} fill={palette.base} r={6} />
+      <Path d={rr(40, 72, 20, 6, 3)} fill={palette.ink} />
+    </G>
+  );
+}
+
+/** Gráfico de barras (estadísticas). */
+function Chart({ hl, palette }: PartProps) {
+  return (
+    <G>
+      <Path d={rr(8, 84, 84, 8, 4)} fill={palette.ink} />
+      <Solid d={rr(14, 50, 20, 34, 6)} depth={4} hl={hl} palette={palette} />
+      <Solid d={rr(40, 30, 20, 54, 6)} depth={4} hl={hl} palette={palette} />
+      <Solid d={rr(66, 12, 20, 72, 6)} depth={4} hl={hl} palette={palette} />
+      <Path
+        d="M20 40 L46 22 L72 8"
+        fill="none"
+        stroke={WHITE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeOpacity={0.9}
+        strokeWidth={4}
+      />
+    </G>
+  );
+}
+
+/** Globo de conversación (chat docente–estudiante). */
+function Chat({ hl, palette }: PartProps) {
+  return (
+    <G>
+      <Solid
+        d="M12 24 Q12 12 24 12 H76 Q88 12 88 24 V58 Q88 70 76 70 H46 L28 86 V70 H24 Q12 70 12 58 Z"
+        hl={hl}
+        palette={palette}
+      />
+      {[34, 50, 66].map((x) => (
+        <Circle key={x} cx={x} cy={41} fill={WHITE} opacity={0.92} r={5.5} />
+      ))}
+    </G>
+  );
+}
+
 const PARTS: Record<Clay3DKind, (props: PartProps) => React.JSX.Element> = {
   badge: Badge,
+  board: Board,
   book: Book,
   calendar: Calendar,
   camera: Camera,
+  chart: Chart,
+  chat: Chat,
   clipboard: Clipboard,
   clock: Clock,
   flame: Flame,
   flask: Flask,
+  headset: Headset,
   monitor: Monitor,
   student: Student,
   trophy: Trophy,

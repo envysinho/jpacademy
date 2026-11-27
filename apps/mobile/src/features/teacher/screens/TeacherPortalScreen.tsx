@@ -70,8 +70,10 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
   const activeStudent = studentById(api.students, active?.studentId);
   // Atenciones abre en la atención activa si existe; si no, en Pendientes.
   const defaultView = active ? 'active' : 'pending';
+  // En Inicio la tarjeta destacada ya muestra la atención activa; dentro de ella sobra.
   const isInsideActive =
-    entry.section === 'attention' && (entry.params.attentionsView ?? defaultView) === 'active';
+    entry.section === 'home' ||
+    (entry.section === 'attention' && (entry.params.attentionsView ?? defaultView) === 'active');
 
   const content = (() => {
     if (api.loadState === 'loading')
@@ -122,9 +124,16 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
         );
       // Módulos de Codex (sin cambios): leen el mismo store compartido.
       case 'evaluations':
-        return <EvaluationsScreen key={entry.nonce} />;
+        return (
+          <EvaluationsScreen
+            key={entry.nonce}
+            navigate={navigate}
+            params={entry.params}
+            {...backProps}
+          />
+        );
       case 'statistics':
-        return <StatisticsScreen key={entry.nonce} />;
+        return <StatisticsScreen key={entry.nonce} {...backProps} />;
       default:
         return <TeacherHome key={entry.nonce} navigate={navigate} />;
     }

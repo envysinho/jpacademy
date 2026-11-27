@@ -1,10 +1,10 @@
 import { ArrowRight, FlaskConical, Headset, UserRound } from 'lucide-react-native';
-import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
-import { colors, fontFamily, radius, spacing, status } from '@/theme';
+import { Raised3D } from '@/components/Raised3D';
+import { brand, categories, colors, fontFamily, radius, spacing, status } from '@/theme';
 
 import type {
   HelpRequest,
@@ -15,29 +15,20 @@ import type {
 import { formatGrade } from '../ui/selectors';
 import { relativeTime } from '../ui/time';
 
-import { ActionButton } from './ActionButton';
-import { ConnectionTag, ModalityTag, StatusChip } from './Chips';
+import { ActionButton, ActionRow } from './ActionButton';
+import { ConnectionTag, ModalityTag } from './Chips';
+import { DetailBanner } from './DetailBanner';
+import { SceneFact } from './SceneFact';
 import { activityMeta, statusMeta } from './statusVisuals';
-import { StudentAvatar } from './StudentAvatar';
 import { TimelineList } from './TimelineList';
+
+const BRAND = { base: brand.blue, ink: brand.blueDeep, soft: brand.blueSoft };
 
 /**
  * Actividad que se puede simular desde el aula. «Esperando ayuda», «Requiere intervención» y
  * «En atención» no se simulan: salen de las solicitudes del store compartido.
  */
 const DEMO_STATUSES: SimulableStatus[] = ['LEARNING', 'PRACTICING', 'AI_ASSISTANCE', 'IDLE'];
-
-function Fact({ label, value, children }: { children?: ReactNode; label: string; value: string }) {
-  return (
-    <View style={styles.fact}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text numberOfLines={1} style={styles.factValue}>
-        {value}
-      </Text>
-      {children}
-    </View>
-  );
-}
 
 /** Detalle contextual del alumno seleccionado en el aula (solo actividad académica en la app). */
 export function StudentLivePanel({
@@ -59,57 +50,58 @@ export function StudentLivePanel({
   seat: string;
   student: StudentRecord;
 }) {
+  const meta = statusMeta[student.status];
+  const palette = status[meta.color];
   const activity = student.activity;
   const ActivityIcon = activity ? activityMeta[activity.kind].icon : undefined;
   const isReinforcement = student.modality === 'REINFORCEMENT';
+  const exhausted = student.attempts && student.attempts.used >= student.attempts.max;
   // Con una solicitud abierta, el estado lo fija la solicitud (no se simula).
   const statusFromRequest = !!request;
 
   return (
     <Card style={styles.card}>
       <ScrollView contentContainerStyle={styles.scroll} nestedScrollEnabled style={styles.fill}>
-        <View style={styles.header}>
-          <StudentAvatar
-            initials={student.initials}
-            size={52}
-            tone={statusMeta[student.status].color}
-          />
-          <View style={styles.headerText}>
-            <Text numberOfLines={1} style={styles.name}>
-              {student.name}
-            </Text>
-            <Text numberOfLines={1} style={styles.muted}>
-              {seat}
+        <DetailBanner
+          clay={{ kind: 'student', palette }}
+          height={92}
+          pill={{ color: palette.ink, label: meta.label }}
+          uid={`live-${student.id}`}
+        />
+
+        <View style={styles.head}>
+          <Text numberOfLines={1} style={styles.name}>
+            {student.name}
+          </Text>
+          <Text numberOfLines={1} style={styles.muted}>
+            {seat}
+          </Text>
+          <View style={styles.chips}>
+            <ModalityTag value={student.modality} />
+            <ConnectionTag value={student.connection} />
+            <Text style={styles.muted}>
+              {student.lastActivityAt
+                ? `${relativeTime(student.lastActivityAt, now)} (simulado)`
+                : 'Sin actividad'}
             </Text>
           </View>
         </View>
 
-        <View style={styles.chips}>
-          <StatusChip size="md" value={student.status} />
-          <ModalityTag value={student.modality} />
-        </View>
-        <View style={styles.connectionRow}>
-          <ConnectionTag value={student.connection} />
-          <Text style={styles.muted}>
-            {student.lastActivityAt
-              ? `Última actividad: ${relativeTime(student.lastActivityAt, now).toLowerCase()} (simulada)`
-              : 'Sin actividad registrada'}
-          </Text>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Ahora</Text>
+        <View style={styles.block}>
+          <Text style={styles.blockTitle}>Ahora</Text>
           <Text style={styles.topic}>
             {student.subject ?? 'Sin materia'}
             {student.topic ? ` · ${student.topic}` : ''}
           </Text>
           {activity && ActivityIcon ? (
-            <View style={styles.activity}>
-              <View style={styles.activityIcon}>
-                <ActivityIcon color={colors.text} size={16} strokeWidth={2.2} />
+            <Raised3D depth={3} faceStyle={styles.activity} radius={radius.chip} variant="white">
+              <View style={[styles.activityIcon, { backgroundColor: brand.blueSoft }]}>
+                <ActivityIcon color={brand.blueDeep} size={16} strokeWidth={2.2} />
               </View>
               <View style={styles.fill}>
-                <Text style={styles.activityText}>{activity.label}</Text>
+                <Text numberOfLines={1} style={styles.activityText}>
+                  {activity.label}
+                </Text>
                 {activity.kind === 'VIDEO' && activity.videoProgress !== undefined && (
                   <View style={styles.videoProgress}>
                     <ProgressBar trackColor={colors.track} value={activity.videoProgress} />
@@ -117,41 +109,38 @@ export function StudentLivePanel({
                   </View>
                 )}
               </View>
-            </View>
+            </Raised3D>
           ) : (
             <Text style={styles.muted}>Sin actividad en curso.</Text>
           )}
         </View>
 
         <View style={styles.facts}>
-          <Fact
-            label="Avance del curso"
+          <SceneFact
+            label="Avance"
+            palette={BRAND}
             value={
               isReinforcement && student.curricularProgress !== undefined
                 ? `${student.curricularProgress} %`
                 : 'No aplica'
             }
-          >
-            {isReinforcement && student.curricularProgress !== undefined && (
-              <ProgressBar trackColor={colors.track} value={student.curricularProgress} />
-            )}
-          </Fact>
-          <Fact
+          />
+          <SceneFact
             label="Promedio"
+            palette={categories.orange}
             value={
-              student.average === undefined
-                ? 'Sin evaluaciones'
-                : `${formatGrade(student.average)} / 20`
+              student.average === undefined ? 'Sin notas' : `${formatGrade(student.average)}/20`
             }
           />
-          <Fact
+          <SceneFact
             label="Intentos"
+            palette={exhausted ? categories.red : categories.green}
             value={student.attempts ? `${student.attempts.used} de ${student.attempts.max}` : '—'}
           />
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Actividad reciente</Text>
+        <View style={styles.block}>
+          <Text style={styles.blockTitle}>Actividad reciente</Text>
           {events.length ? (
             <TimelineList events={events} now={now} />
           ) : (
@@ -171,27 +160,36 @@ export function StudentLivePanel({
           )}
           <View style={styles.demoOptions}>
             {DEMO_STATUSES.map((value) => {
-              const meta = statusMeta[value];
+              const option = statusMeta[value];
+              const optionPalette = status[option.color];
               const isActive = value === student.status;
               return (
                 <Pressable
                   key={value}
-                  accessibilityLabel={`Simular estado: ${meta.label}`}
+                  accessibilityLabel={`Simular estado: ${option.label}`}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: statusFromRequest, selected: isActive }}
                   disabled={statusFromRequest}
                   onPress={() => onSimulate(value)}
-                  style={[
-                    styles.demoOption,
-                    statusFromRequest && styles.demoOptionDisabled,
-                    isActive && {
-                      backgroundColor: status[meta.color].soft,
-                      borderColor: status[meta.color].base,
-                    },
-                  ]}
+                  style={statusFromRequest && styles.disabled}
                 >
-                  <meta.icon color={status[meta.color].ink} size={14} strokeWidth={2.4} />
-                  <Text style={styles.demoOptionText}>{meta.label}</Text>
+                  {({ pressed }) => (
+                    <Raised3D
+                      depth={3}
+                      faceStyle={styles.demoOption}
+                      palette={optionPalette}
+                      pressed={pressed}
+                      radius={radius.pill}
+                      variant={isActive ? 'soft' : 'white'}
+                    >
+                      <option.icon color={optionPalette.ink} size={14} strokeWidth={2.4} />
+                      <Text
+                        style={[styles.demoOptionText, isActive && { color: optionPalette.ink }]}
+                      >
+                        {option.label}
+                      </Text>
+                    </Raised3D>
+                  )}
                 </Pressable>
               );
             })}
@@ -199,92 +197,69 @@ export function StudentLivePanel({
         </View>
       </ScrollView>
 
-      <View style={styles.actions}>
+      <ActionRow>
         <ActionButton
           icon={UserRound}
-          label="Ver expediente"
+          label="Expediente"
           onPress={onOpenProfile}
           style={styles.fill}
         />
         {request && (
           <ActionButton
             icon={request.status === 'ACTIVE' ? Headset : ArrowRight}
-            label={request.status === 'ACTIVE' ? 'Ir a la atención' : 'Abrir solicitud'}
+            label={request.status === 'ACTIVE' ? 'Ir al caso' : 'Ver solicitud'}
             onPress={() => onOpenRequest(request)}
             style={styles.fill}
             variant="primary"
           />
         )}
-      </View>
+      </ActionRow>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, gap: spacing.sm, minHeight: 0, padding: spacing.md },
+  card: { flex: 1, gap: spacing.md, minHeight: 0, padding: 12 },
   fill: { flex: 1 },
-  scroll: { gap: 14, paddingBottom: spacing.sm },
-  header: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-  headerText: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 18 },
+  scroll: { gap: spacing.md, paddingBottom: spacing.sm },
+  head: { gap: 4, paddingHorizontal: 6 },
+  name: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 20, letterSpacing: -0.4 },
   muted: { color: colors.textMuted, fontFamily: fontFamily.regular, fontSize: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  connectionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  section: { gap: 6 },
-  sectionTitle: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 14 },
-  topic: { color: colors.text, fontFamily: fontFamily.medium, fontSize: 14 },
-  activity: {
-    alignItems: 'flex-start',
-    backgroundColor: colors.background,
-    borderRadius: radius.chip,
-    flexDirection: 'row',
-    gap: 10,
-    padding: 10,
-  },
+  chips: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  block: { gap: 8, paddingHorizontal: 6 },
+  blockTitle: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 14 },
+  topic: { color: colors.textMuted, fontFamily: fontFamily.medium, fontSize: 14 },
+  activity: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 52, padding: 10 },
   activityIcon: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    height: 30,
+    borderRadius: 10,
+    height: 32,
     justifyContent: 'center',
-    width: 30,
+    width: 32,
   },
-  activityText: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 13, marginTop: 5 },
-  videoProgress: { gap: 4, marginTop: 8 },
-  facts: { flexDirection: 'row', gap: spacing.sm },
-  fact: {
-    backgroundColor: colors.background,
-    borderRadius: radius.chip,
-    flex: 1,
-    gap: 4,
-    minWidth: 0,
-    padding: 10,
-  },
-  factLabel: { color: colors.textMuted, fontFamily: fontFamily.medium, fontSize: 11 },
-  factValue: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 14 },
+  activityText: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 13 },
+  videoProgress: { gap: 4, marginTop: 6 },
+  facts: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: 6 },
   demo: {
     borderColor: colors.border,
     borderRadius: radius.chip,
     borderStyle: 'dashed',
-    borderWidth: 1,
+    borderWidth: 1.5,
     gap: spacing.sm,
-    padding: 10,
+    marginHorizontal: 6,
+    padding: 12,
   },
   demoHeader: { alignItems: 'center', flexDirection: 'row', gap: 6 },
   demoTitle: { color: colors.textMuted, fontFamily: fontFamily.semibold, fontSize: 12 },
-  demoOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  demoOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   demoOption: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    borderWidth: 1,
     flexDirection: 'row',
     gap: 5,
-    minHeight: 36,
-    paddingHorizontal: 10,
+    height: 36,
+    paddingHorizontal: 12,
   },
-  demoOptionDisabled: { opacity: 0.45 },
-  demoOptionText: { color: colors.text, fontFamily: fontFamily.medium, fontSize: 12 },
+  demoOptionText: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 12 },
+  disabled: { opacity: 0.45 },
   actions: { flexDirection: 'row', gap: spacing.sm },
 });

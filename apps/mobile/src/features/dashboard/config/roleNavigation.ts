@@ -18,7 +18,7 @@ import type { Clay3DKind } from '@/components/Clay3DIcon';
 export type DashboardRole = 'STUDENT' | 'TEACHER' | 'ADMIN';
 
 export type SidebarNavigationItem = {
-  /** Icono 3D «arcilla» y color (de `categories`); si existe, el sidebar lo usa en lugar del Lucide (hoy solo el alumno). */
+  /** Icono 3D «arcilla» y color (de `categories`); si existe, el sidebar lo usa en lugar del Lucide (alumno y docente). */
   clay?: { color: 'green' | 'orange' | 'red'; kind: Clay3DKind };
   icon: LucideIcon;
   key: string;
@@ -53,12 +53,37 @@ export const roleNavigation: Record<DashboardRole, SidebarNavigationItem[]> = {
   ],
   /** Portal docente (EdTech_Portal_Docente §3): seis módulos, sin Cursos ni Agenda. */
   TEACHER: [
-    { icon: House, key: 'home', label: 'Inicio' },
-    { icon: MonitorPlay, key: 'classroom', label: 'Aula en vivo' },
-    { icon: UsersRound, key: 'students', label: 'Estudiantes' },
-    { icon: Headset, key: 'attention', label: 'Atenciones' },
-    { icon: ClipboardCheck, key: 'evaluations', label: 'Evaluaciones' },
-    { icon: ChartColumn, key: 'statistics', label: 'Estadísticas' },
+    { clay: { color: 'green', kind: 'monitor' }, icon: House, key: 'home', label: 'Inicio' },
+    {
+      clay: { color: 'red', kind: 'board' },
+      icon: MonitorPlay,
+      key: 'classroom',
+      label: 'Aula en vivo',
+    },
+    {
+      clay: { color: 'orange', kind: 'student' },
+      icon: UsersRound,
+      key: 'students',
+      label: 'Estudiantes',
+    },
+    {
+      clay: { color: 'green', kind: 'headset' },
+      icon: Headset,
+      key: 'attention',
+      label: 'Atenciones',
+    },
+    {
+      clay: { color: 'orange', kind: 'clipboard' },
+      icon: ClipboardCheck,
+      key: 'evaluations',
+      label: 'Evaluaciones',
+    },
+    {
+      clay: { color: 'red', kind: 'chart' },
+      icon: ChartColumn,
+      key: 'statistics',
+      label: 'Estadísticas',
+    },
   ],
   ADMIN: [{ icon: House, key: 'home', label: 'Inicio' }],
 };

@@ -35,14 +35,19 @@ type Meta = { icon: LucideIcon; label: string };
  * Estados académicos (ESTILO_VISUAL §10): color de `theme.status` + icono + etiqueta. El rojo
  * indica una situación que requiere intervención, nunca el valor del alumno.
  */
-export const statusMeta: Record<AcademicStatus, Meta & { color: StatusColor }> = {
-  AI_ASSISTANCE: { color: 'ai', icon: Sparkles, label: 'Consultando IA' },
-  IDLE: { color: 'idle', icon: Pause, label: 'Inactivo' },
-  IN_ATTENTION: { color: 'attention', icon: Headset, label: 'En atención' },
-  LEARNING: { color: 'learning', icon: BookOpen, label: 'Aprendiendo' },
-  NEEDS_INTERVENTION: { color: 'intervention', icon: CircleAlert, label: 'Requiere intervención' },
-  PRACTICING: { color: 'practicing', icon: PencilLine, label: 'Practicando' },
-  WAITING_HELP: { color: 'waiting', icon: Hand, label: 'Esperando ayuda' },
+export const statusMeta: Record<AcademicStatus, Meta & { color: StatusColor; short: string }> = {
+  AI_ASSISTANCE: { color: 'ai', icon: Sparkles, label: 'Consultando IA', short: 'Con IA' },
+  IDLE: { color: 'idle', icon: Pause, label: 'Inactivo', short: 'Inactivo' },
+  IN_ATTENTION: { color: 'attention', icon: Headset, label: 'En atención', short: 'En atención' },
+  LEARNING: { color: 'learning', icon: BookOpen, label: 'Aprendiendo', short: 'Aprende' },
+  NEEDS_INTERVENTION: {
+    color: 'intervention',
+    icon: CircleAlert,
+    label: 'Requiere intervención',
+    short: 'Intervención',
+  },
+  PRACTICING: { color: 'practicing', icon: PencilLine, label: 'Practicando', short: 'Practica' },
+  WAITING_HELP: { color: 'waiting', icon: Hand, label: 'Esperando ayuda', short: 'Espera ayuda' },
 };
 
 /** Orden de la leyenda. */
@@ -73,14 +78,15 @@ export const activityMeta: Record<ActivityKind, Meta> = {
   VIDEO: { icon: CirclePlay, label: 'Video' },
 };
 
-export const timelineMeta: Record<TimelineKind, Meta> = {
-  AI: { icon: Sparkles, label: 'Consulta IA' },
-  ATTENTION: { icon: Headset, label: 'Atención' },
-  EVALUATION: { icon: ClipboardCheck, label: 'Evaluación' },
-  RESOURCE: { icon: FileText, label: 'Recurso' },
-  SEARCH: { icon: Search, label: 'Búsqueda' },
-  TASK: { icon: PencilLine, label: 'Tarea' },
-  VIDEO: { icon: CirclePlay, label: 'Video' },
+/** Tipo de evento del historial: icono + color (mismo criterio que los tipos del calendario). */
+export const timelineMeta: Record<TimelineKind, Meta & { color: StatusColor }> = {
+  AI: { color: 'ai', icon: Sparkles, label: 'Consulta IA' },
+  ATTENTION: { color: 'attention', icon: Headset, label: 'Atención' },
+  EVALUATION: { color: 'learning', icon: ClipboardCheck, label: 'Evaluación' },
+  RESOURCE: { color: 'intervention', icon: FileText, label: 'Recurso' },
+  SEARCH: { color: 'practicing', icon: Search, label: 'Búsqueda' },
+  TASK: { color: 'waiting', icon: PencilLine, label: 'Tarea' },
+  VIDEO: { color: 'practicing', icon: CirclePlay, label: 'Video' },
 };
 
 export const modalityMeta: Record<Modality, Meta & { short: string }> = {
@@ -116,6 +122,6 @@ export const evaluationStatusMeta: Record<
   { color: StatusColor; label: string }
 > = {
   AI_GRADED: { color: 'ai', label: 'Calificada por IA' },
-  REVIEW_REQUESTED: { color: 'waiting', label: 'Revisión solicitada' },
+  REVIEW_REQUESTED: { color: 'intervention', label: 'Revisión solicitada' },
   TEACHER_CORRECTED: { color: 'practicing', label: 'Corregida por docente' },
 };

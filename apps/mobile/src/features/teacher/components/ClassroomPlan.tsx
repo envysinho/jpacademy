@@ -1,14 +1,16 @@
 import { Armchair, Presentation } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Clay3DIcon } from '@/components/Clay3DIcon';
 import { Raised3D } from '@/components/Raised3D';
+import { SoftScene } from '@/components/SoftScene';
 import { brand, colors, fontFamily, radius, shadows, spacing, status } from '@/theme';
 
 import type { Classroom, StudentRecord } from '../ui/portalContract';
 
 import { connectionMeta, statusMeta } from './statusVisuals';
 
-/** Posición individual: alumno (estado + conexión + nombre) o asiento libre. */
+/** Posición individual: figura 3D del alumno en el color de su estado, o asiento libre. */
 function Seat({
   deskLabel,
   onSelect,
@@ -28,7 +30,7 @@ function Seat({
         accessibilityLabel={`${deskLabel}, ${side}: libre`}
         style={[styles.seat, styles.seatEmpty]}
       >
-        <Armchair color={colors.trackFill} size={20} strokeWidth={2} />
+        <Armchair color={colors.trackFill} size={22} strokeWidth={2} />
         <Text style={styles.emptyText}>Libre</Text>
       </View>
     );
@@ -52,18 +54,19 @@ function Seat({
         pressed && styles.pressed,
       ]}
     >
+      <SoftScene base={palette.base} />
+      <View style={styles.statusBadge}>
+        <meta.icon color={palette.ink} size={11} strokeWidth={2.8} />
+      </View>
       <View style={styles.connection}>
         <connection.icon
           color={isOffline ? colors.textMuted : colors.text}
           size={12}
-          strokeWidth={2.4}
+          strokeWidth={2.6}
         />
       </View>
-      <View style={[styles.avatar, { borderColor: palette.base }]}>
-        <Text style={[styles.initials, { color: palette.ink }]}>{student.initials}</Text>
-        <View style={[styles.statusBadge, { backgroundColor: palette.ink }]}>
-          <meta.icon color={colors.surface} size={10} strokeWidth={2.8} />
-        </View>
+      <View style={isOffline && styles.dimmed}>
+        <Clay3DIcon kind="student" palette={palette} size={34} />
       </View>
       <Text numberOfLines={1} style={[styles.name, isOffline && styles.nameMuted]}>
         {student.name.split(' ')[0]}
@@ -73,8 +76,8 @@ function Seat({
 }
 
 /**
- * Plano del aula en vista superior 2D: carpetas (con canto `Raised3D`, profundidad discreta)
- * de dos posiciones individuales. Número de carpetas y columnas según los datos.
+ * Plano del aula en vista superior: «suelo» con escena, pizarra 3D al frente y carpetas
+ * `Raised3D` de dos posiciones. Número de carpetas y columnas según los datos.
  */
 export function ClassroomPlan({
   classroom,
@@ -91,11 +94,12 @@ export function ClassroomPlan({
   const rows = Math.max(0, ...classroom.desks.map((desk) => desk.row)) + 1;
 
   return (
-    <View style={styles.plan}>
-      <View style={styles.front}>
-        <Presentation color={colors.textMuted} size={16} strokeWidth={2.2} />
-        <Text style={styles.frontText}>Frente del aula</Text>
-      </View>
+    <View style={styles.floor}>
+      <SoftScene base={brand.blue} glow="left" />
+      <Raised3D depth={4} faceStyle={styles.front} style={styles.frontWrap} variant="primary">
+        <Presentation color={brand.onBlue} size={16} strokeWidth={2.2} />
+        <Text style={styles.frontText}>Pizarra · frente del aula</Text>
+      </Raised3D>
       {Array.from({ length: rows }, (_, row) => (
         <View key={row} style={styles.deskRow}>
           {Array.from({ length: classroom.columns }, (_, col) => {
@@ -103,7 +107,7 @@ export function ClassroomPlan({
             if (!desk) return <View key={col} style={styles.deskSlot} />;
             return (
               <View key={desk.id} style={styles.deskSlot}>
-                <Raised3D depth={4} faceStyle={styles.desk} radius={16} variant="white">
+                <Raised3D depth={5} faceStyle={styles.desk} radius={18} variant="white">
                   {desk.seatIds.map((seatId, index) => {
                     const student = bySeat.get(seatId);
                     return (
@@ -118,7 +122,6 @@ export function ClassroomPlan({
                     );
                   })}
                 </Raised3D>
-                <Text style={styles.deskLabel}>{desk.label}</Text>
               </View>
             );
           })}
@@ -129,38 +132,35 @@ export function ClassroomPlan({
 }
 
 const styles = StyleSheet.create({
-  plan: { gap: 10 },
+  floor: {
+    backgroundColor: brand.blueSoft,
+    borderRadius: radius.chip,
+    gap: 8,
+    overflow: 'hidden',
+    padding: 12,
+  },
+  frontWrap: { alignSelf: 'center' },
   front: {
     alignItems: 'center',
-    alignSelf: 'center',
-    backgroundColor: colors.track,
-    borderRadius: radius.pill,
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
     height: 30,
-    marginBottom: 2,
     paddingHorizontal: spacing.lg,
   },
-  frontText: { color: colors.textMuted, fontFamily: fontFamily.semibold, fontSize: 12 },
-  deskRow: { flexDirection: 'row', gap: 12 },
-  deskSlot: { flex: 1, gap: 4, minWidth: 0 },
+  frontText: { color: brand.onBlue, fontFamily: fontFamily.semibold, fontSize: 12 },
+  deskRow: { flexDirection: 'row', gap: 14 },
+  deskSlot: { flex: 1, minWidth: 0 },
   desk: { flexDirection: 'row', gap: 6, padding: 6 },
-  deskLabel: {
-    color: colors.textMuted,
-    fontFamily: fontFamily.medium,
-    fontSize: 11,
-    textAlign: 'center',
-  },
   seat: {
     alignItems: 'center',
     borderColor: 'transparent',
-    borderRadius: 12,
+    borderRadius: 13,
     borderWidth: 2,
     flex: 1,
-    gap: 4,
-    height: 82,
+    height: 68,
     justifyContent: 'center',
     minWidth: 0,
+    overflow: 'hidden',
     paddingHorizontal: 4,
   },
   seatEmpty: {
@@ -170,31 +170,21 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   seatSelected: { borderColor: brand.blue, ...shadows.card },
-  pressed: { opacity: 0.8 },
+  pressed: { opacity: 0.85 },
   emptyText: { color: colors.textMuted, fontFamily: fontFamily.medium, fontSize: 11 },
-  connection: { position: 'absolute', right: 6, top: 6 },
-  avatar: {
+  statusBadge: {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
-    borderWidth: 2,
-    height: 38,
+    height: 20,
     justifyContent: 'center',
-    width: 38,
-  },
-  initials: { fontFamily: fontFamily.bold, fontSize: 13, includeFontPadding: false },
-  statusBadge: {
-    alignItems: 'center',
-    borderColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    bottom: -4,
-    height: 18,
-    justifyContent: 'center',
+    left: 5,
     position: 'absolute',
-    right: -6,
-    width: 18,
+    top: 5,
+    width: 20,
   },
+  connection: { position: 'absolute', right: 7, top: 8 },
+  dimmed: { opacity: 0.55 },
   name: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 12, maxWidth: '100%' },
   nameMuted: { color: colors.textMuted },
 });

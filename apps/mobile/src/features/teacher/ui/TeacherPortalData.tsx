@@ -135,11 +135,26 @@ export function TeacherPortalDataProvider({
     [outcomes, snapshot],
   );
 
+  // Promedio por alumno desde las notas vigentes (se actualiza al corregir una evaluación).
+  const averages = useMemo(() => {
+    const grades = new Map<string, number[]>();
+    (snapshot?.evaluations ?? []).forEach((item) => {
+      if (item.effectiveGrade === undefined) return;
+      grades.set(item.studentId, [...(grades.get(item.studentId) ?? []), item.effectiveGrade]);
+    });
+    return new Map(
+      [...grades.entries()].map(([id, values]) => [
+        id,
+        values.reduce((sum, value) => sum + value, 0) / values.length,
+      ]),
+    );
+  }, [snapshot]);
+
   const students = useMemo<StudentRecord[]>(
     () =>
       (snapshot?.students ?? []).map((student) => ({
         ...(studentProfilesSeed[student.id] ?? EMPTY_PROFILE),
-        average: student.average,
+        average: averages.get(student.id),
         classroomId: student.classroomId,
         connection: student.connection,
         curricularProgress: student.curricularProgress,
@@ -155,7 +170,7 @@ export function TeacherPortalDataProvider({
         ),
         topic: student.topic,
       })),
-    [activityOverrides, requests, snapshot],
+    [activityOverrides, averages, requests, snapshot],
   );
 
   const activeRequest = requests.find((request) => request.status === 'ACTIVE');
@@ -177,7 +192,7 @@ export function TeacherPortalDataProvider({
       setMessages((threads) => ({
         ...threads,
         [requestId]: threads[requestId] ?? [
-          { at, from: 'system', id: `${requestId}-start`, text: 'Atención iniciada (demo).' },
+          { at, from: 'system', id: `${requestId}-start`, text: 'Atención iniciada (demo)' },
           {
             at: request.createdAt,
             from: 'student',

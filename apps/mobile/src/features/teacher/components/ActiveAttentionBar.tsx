@@ -1,11 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { ArrowRight, Headset } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Clay3DIcon } from '@/components/Clay3DIcon';
 import { Raised3D } from '@/components/Raised3D';
-import { brand, fontFamily, radius, shadows, spacing } from '@/theme';
+import { brand, colors, fontFamily, radius, shadows, spacing } from '@/theme';
 
 import { duration } from '../ui/time';
+
+const WHITE_CLAY = { base: colors.surface, ink: brand.blueSoft, soft: brand.blueSoft };
 
 /**
  * Atención activa persistente: franja con el degradado de marca (es la única superficie azul
@@ -31,9 +34,10 @@ export function ActiveAttentionBar({
       start={{ x: 0, y: 0 }}
       style={styles.bar}
     >
-      <View style={styles.icon}>
-        <Headset color={brand.onBlue} size={20} strokeWidth={2.2} />
-      </View>
+      <Text pointerEvents="none" style={styles.symbol}>
+        ∑
+      </Text>
+      <Clay3DIcon kind="headset" palette={WHITE_CLAY} shadow={false} size={44} />
       <View style={styles.text}>
         <Text style={styles.kicker}>Atención activa</Text>
         <Text numberOfLines={1} style={styles.title}>
@@ -76,18 +80,18 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
     paddingHorizontal: spacing.md,
+    overflow: 'hidden',
     paddingVertical: 10,
     ...shadows.card,
   },
-  icon: {
-    alignItems: 'center',
-    backgroundColor: brand.onBlueSubtle,
-    borderColor: brand.onBlueBorder,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
+  symbol: {
+    color: brand.onBlue,
+    fontFamily: fontFamily.bold,
+    fontSize: 96,
+    opacity: 0.06,
+    position: 'absolute',
+    right: 150,
+    top: -28,
   },
   text: { flex: 1, minWidth: 0 },
   kicker: { color: brand.onBlueMuted, fontFamily: fontFamily.medium, fontSize: 12 },
