@@ -9,9 +9,9 @@ Todo es **frontend con datos simulados**: no hay backend, OCR, IA, cámara ni su
 1. `apps/mobile/.env` → `EXPO_PUBLIC_DEMO_AUTH_ENABLED=true` (solo desarrollo; reiniciar Metro si no lo toma).
 2. `pnpm dev:mobile` y abrir en el emulador.
 3. Cuentas (ver [AUTH_DEMO.md](AUTH_DEMO.md)):
-   - `student.refuerzo@demo.test` / `DemoRefuerzo26!` → reforzamiento (dashboard aprobado).
-   - `student.escolar@demo.test` / `DemoEscolar26!` → acompañamiento escolar.
-   - `teacher.demo@demo.test` y `admin.demo@demo.test` → shells provisionales de Codex.
+   - `estudianteR` / `123` → reforzamiento (dashboard aprobado).
+   - `estudianteT` / `123` → acompañamiento escolar.
+   - `docente` / `123` y `admin.demo@demo.test` → shells provisionales de Codex.
 
 ## 2. Calendario asincrónico (ambas modalidades)
 

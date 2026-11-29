@@ -21,7 +21,7 @@ export function SegmentedTabs<K extends string>({
   /** Reparte el ancho entre las opciones (sin scroll horizontal). */
   fill?: boolean;
   onChange: (key: K) => void;
-  options: { count?: number; key: K; label: string }[];
+  options: { count?: number | string; key: K; label: string }[];
   value: K;
 }) {
   const [width, setWidth] = useState(0);

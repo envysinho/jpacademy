@@ -99,6 +99,15 @@ export const reasonMeta: Record<RequestReason, Meta & { color: StatusColor }> = 
   EXPLICIT: { color: 'waiting', icon: Hand, label: 'Solicitud del alumno' },
 };
 
+/**
+ * Etiqueta única de una solicitud en la cola (Atenciones, revisión 3): combina para la vista el
+ * estado (espera / intervención) y el origen (alumno / IA) sin fusionarlos en los datos.
+ */
+export const queueLabelMeta: Record<RequestReason, Meta & { color: StatusColor }> = {
+  AI_ESCALATION: { color: 'intervention', icon: CircleAlert, label: 'Requiere intervención · IA' },
+  EXPLICIT: { color: 'waiting', icon: Hand, label: 'Solicitó ayuda' },
+};
+
 export const appointmentMeta: Record<AppointmentStatus, { color: StatusColor; label: string }> = {
   CANCELLED: { color: 'idle', label: 'Cancelada' },
   DONE: { color: 'learning', label: 'Realizada' },
@@ -119,9 +128,19 @@ export function requestStatusMeta(request: {
 
 export const evaluationStatusMeta: Record<
   'AI_GRADED' | 'REVIEW_REQUESTED' | 'TEACHER_CORRECTED',
-  { color: StatusColor; label: string }
+  Meta & { color: StatusColor; short: string }
 > = {
-  AI_GRADED: { color: 'ai', label: 'Calificada por IA' },
-  REVIEW_REQUESTED: { color: 'intervention', label: 'Revisión solicitada' },
-  TEACHER_CORRECTED: { color: 'practicing', label: 'Corregida por docente' },
+  AI_GRADED: { color: 'ai', icon: Sparkles, label: 'Calificada por IA', short: 'Por IA' },
+  REVIEW_REQUESTED: {
+    color: 'intervention',
+    icon: CircleAlert,
+    label: 'Revisión solicitada',
+    short: 'En revisión',
+  },
+  TEACHER_CORRECTED: {
+    color: 'practicing',
+    icon: PencilLine,
+    label: 'Corregida por docente',
+    short: 'Corregida',
+  },
 };

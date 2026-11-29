@@ -18,7 +18,7 @@ Estado: prototipo local, sin red ni persistencia. El módulo vive en `apps/mobil
 
 ## Rutas y credenciales
 
-La ruta docente es `/teacher`, protegida por `PortalGuard` para el rol `TEACHER`. Se conserva la credencial de desarrollo ya documentada: `teacher.demo@demo.test` / `DemoDocente26!`, habilitada solo con `EXPO_PUBLIC_DEMO_AUTH_ENABLED=true` y `__DEV__`. No se guardan contraseñas en la sesión.
+La ruta docente es `/teacher`, protegida por `PortalGuard` para el rol `TEACHER`. La credencial de desarrollo es `docente` / `123`, habilitada solo con `EXPO_PUBLIC_DEMO_AUTH_ENABLED=true` y `__DEV__`. No se guardan contraseñas en la sesión.
 
 ## Integración pendiente de Claude
 

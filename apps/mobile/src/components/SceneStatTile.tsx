@@ -21,6 +21,7 @@ export function SceneStatTile({
   palette,
   selected,
   value,
+  variant = 'default',
 }: {
   caption: string;
   /** Flecha junto al pie (indica que la tarjeta lleva a algún sitio). */
@@ -34,8 +35,14 @@ export function SceneStatTile({
   /** `undefined` = no es seleccionable. */
   selected?: boolean;
   value: number | string;
+  /**
+   * `filter`: tarjeta-filtro del portal docente (revisión 2): radio 16, borde de selección de
+   * 1,5 dp y barra de 4 dp. El resto de pantallas usan `default` (sin cambios).
+   */
+  variant?: 'default' | 'filter';
 }) {
   const isSelectable = selected !== undefined;
+  const isFilter = variant === 'filter';
 
   return (
     <Pressable
@@ -49,12 +56,21 @@ export function SceneStatTile({
         { backgroundColor: palette.soft },
         compact && styles.tileCompact,
         isSelectable && styles.selectable,
+        isFilter && styles.filter,
         selected && { borderColor: palette.ink },
         pressed && styles.pressed,
       ]}
     >
       <SoftScene base={palette.base} />
-      {selected && <View style={[styles.selectedBar, { backgroundColor: palette.ink }]} />}
+      {selected && (
+        <View
+          style={[
+            styles.selectedBar,
+            isFilter && styles.filterBar,
+            { backgroundColor: palette.ink },
+          ]}
+        />
+      )}
 
       <View style={styles.text}>
         {/* Sin truncar: con el sidebar desplegado las etiquetas pasan a dos líneas. */}
@@ -91,6 +107,8 @@ const styles = StyleSheet.create({
   valueCompact: { fontSize: 28, lineHeight: 34 },
   selectable: { borderColor: 'transparent', borderWidth: 2 },
   selectedBar: { bottom: 0, height: 5, left: 0, position: 'absolute', right: 0 },
+  filter: { borderColor: 'transparent', borderRadius: 16, borderWidth: 1.5, minHeight: 84 },
+  filterBar: { height: 4 },
   pressed: { opacity: 0.85 },
   text: { flex: 1, gap: 2 },
   label: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 14 },

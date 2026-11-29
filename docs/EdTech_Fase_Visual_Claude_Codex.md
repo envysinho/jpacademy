@@ -87,9 +87,9 @@ No desarrollar backend en esta fase. No crear servidores, endpoints, migraciones
 
 | Usuario | Contraseña demo | Rol | Modalidad |
 |---|---|---|---|
-| student.refuerzo | DemoRefuerzo26! | STUDENT | REINFORCEMENT |
-| student.escolar | DemoEscolar26! | STUDENT | SCHOOL_SUPPORT |
-| teacher.demo | DemoDocente26! | TEACHER | — |
+| estudianteR | 123 | STUDENT | REINFORCEMENT |
+| estudianteT | 123 | STUDENT | SCHOOL_SUPPORT |
+| docente | 123 | TEACHER | — |
 | admin.demo | DemoAdmin26! | ADMIN | — |
 
 Son credenciales públicas de prueba, no secretos ni cuentas reales. Adaptar sus identificadores al formulario existente si exige correo electrónico (por ejemplo, dominio reservado `.test`). No enviar estas credenciales a un servidor. No usar nombres ni datos reales de menores.

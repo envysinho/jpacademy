@@ -829,9 +829,94 @@ const requestsDraft: HelpRequest[] = [
   },
 ];
 
+/**
+ * Escenario de volumen para pruebas visuales (solo desarrollo, variable
+ * `EXPO_PUBLIC_TEACHER_DEMO_SCENARIO`; requiere reiniciar Metro):
+ * - `default`: semilla normal (2 solicitudes en cola, asesorías próximas, 32 evaluaciones).
+ * - `empty`: sin solicitudes pendientes, sin asesorías y sin evaluaciones (estados vacíos).
+ * - `many`: +120 solicitudes en cola, +120 atenciones cerradas y +120 evaluaciones (con temas
+ *   largos y algunas sin nota) para observar la carga incremental.
+ * No es una regla de negocio: solo cambia el volumen de los datos simulados.
+ */
+export type DemoScenario = 'default' | 'empty' | 'many';
+const rawScenario = process.env.EXPO_PUBLIC_TEACHER_DEMO_SCENARIO;
+export const DEMO_SCENARIO: DemoScenario =
+  __DEV__ && (rawScenario === 'empty' || rawScenario === 'many') ? rawScenario : 'default';
+
+const BULK = 120;
+const LONG_TOPIC =
+  'Resolución de problemas con ecuaciones de primer grado y comprobación del resultado obtenido';
+const pad = (value: number) => String(value).padStart(3, '0');
+
+function bulkRequests(): HelpRequest[] {
+  return Array.from({ length: BULK * 2 }, (_, index): HelpRequest => {
+    const seed = seeds[index % seeds.length];
+    const pending = index < BULK;
+    const subject = seed.subject ?? 'Matemática';
+    const topic = index % 7 === 0 ? LONG_TOPIC : (seed.topic ?? 'Repaso');
+    const created = pending ? 20 + index : 24 * 60 + index * 40;
+    return {
+      aiConversation: [],
+      createdAt: ago(created),
+      evidence: [],
+      id: `rx${pad(index)}`,
+      outcome: pending ? undefined : index % 3 === 0 ? 'FOLLOW_UP' : 'RESOLVED',
+      reasonKind: index % 4 === 0 ? 'AI_ESCALATION' : 'EXPLICIT',
+      reasonText: 'Solicitud generada para la prueba de volumen.',
+      resolvedAt: pending ? undefined : ago(created - 25),
+      startedAt: pending ? undefined : ago(created - 8),
+      status: pending ? 'PENDING' : 'RESOLVED',
+      studentId: seed.id,
+      subject,
+      summary: pending ? undefined : 'Caso de la prueba de volumen.',
+      task: { statement: 'Enunciado de prueba.', title: `Práctica: ${topic}` },
+      teacherId: pending ? undefined : 'demo-teacher',
+      topic,
+    };
+  });
+}
+
+function bulkEvaluations(): Evaluation[] {
+  return Array.from({ length: BULK }, (_, index): Evaluation => {
+    const seed = seeds[index % seeds.length];
+    const subject = seed.subject ?? 'Matemática';
+    const topic = index % 9 === 0 ? LONG_TOPIC : (seed.topic ?? 'Repaso');
+    const grade = index % 11 === 5 ? undefined : clampGrade(6 + ((index * 7) % 15));
+    return {
+      aiFeedback: 'Retroalimentación de la prueba de volumen.',
+      aiGrade: grade,
+      attemptCount: 1 + (index % 3),
+      corrections: [],
+      effectiveGrade: grade,
+      evidenceLabel: 'Evidencia simulada',
+      id: `ev-x${pad(index)}`,
+      status: index % 13 === 0 ? 'REVIEW_REQUESTED' : 'AI_GRADED',
+      studentId: seed.id,
+      submittedAt: ago(4 * 24 * 60 + index * 90),
+      taskId: `x-task-${pad(index)}`,
+      title: `Evaluación: ${topic}`,
+      topic: `${subject} · ${topic}`,
+    };
+  });
+}
+
+const scenarioRequests: HelpRequest[] =
+  DEMO_SCENARIO === 'empty'
+    ? requestsDraft.filter((request) => request.status !== 'PENDING')
+    : DEMO_SCENARIO === 'many'
+      ? [...requestsDraft, ...bulkRequests()]
+      : requestsDraft;
+
+const scenarioEvaluations: Evaluation[] =
+  DEMO_SCENARIO === 'empty'
+    ? []
+    : DEMO_SCENARIO === 'many'
+      ? [...evaluationsSeed, ...bulkEvaluations()]
+      : evaluationsSeed;
+
 /** Detalle de presentación por solicitud (tarea, evidencias ficticias, conversación IA). */
 export const requestDetailsSeed: Record<string, RequestDetail> = Object.fromEntries(
-  requestsDraft.map((request): [string, RequestDetail] => [
+  scenarioRequests.map((request): [string, RequestDetail] => [
     request.id,
     {
       aiConversation: request.aiConversation,
@@ -845,15 +930,15 @@ export const requestDetailsSeed: Record<string, RequestDetail> = Object.fromEntr
 
 /** Resultado de las atenciones ya cerradas (el contrato solo guarda el resumen). */
 export const outcomesSeed: Record<string, AttentionOutcome> = Object.fromEntries(
-  requestsDraft
+  scenarioRequests
     .filter((request) => request.outcome)
     .map((request) => [request.id, request.outcome as AttentionOutcome]),
 );
 
 /** Estado de dominio inicial del servicio local de Codex. */
 export const teacherDemoSnapshot: TeacherPortalSnapshot = {
-  evaluations: evaluationsSeed,
-  helpRequests: requestsDraft.map((request) => ({
+  evaluations: scenarioEvaluations,
+  helpRequests: scenarioRequests.map((request) => ({
     createdAt: request.createdAt,
     id: request.id,
     reason: request.reasonText,
@@ -868,7 +953,7 @@ export const teacherDemoSnapshot: TeacherPortalSnapshot = {
   students: studentsDomain,
 };
 
-export const appointmentsSeed: Appointment[] = [
+const appointmentsDraft: Appointment[] = [
   {
     durationMin: 45,
     id: 'a01',
@@ -926,3 +1011,5 @@ export const appointmentsSeed: Appointment[] = [
     topic: 'Operaciones combinadas',
   },
 ];
+
+export const appointmentsSeed: Appointment[] = DEMO_SCENARIO === 'empty' ? [] : appointmentsDraft;

@@ -6,7 +6,7 @@ import {
   ThumbsUp,
   TriangleAlert,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/Card';
@@ -17,6 +17,7 @@ import { SoftScene } from '@/components/SoftScene';
 import { CourseBanner } from '@/features/dashboard/components/courses/CourseBanner';
 import { brand, categories, colors, fontFamily, radius, spacing, status } from '@/theme';
 
+import { usePersistentState } from '../ui/moduleState';
 import type { ProfileTab, TeacherNavigate } from '../ui/navigation';
 import type { StudentRecord, TeacherPortalApi } from '../ui/portalContract';
 import {
@@ -30,7 +31,7 @@ import {
 import { dayLabel, duration, relativeTime, shortDate, timeOf } from '../ui/time';
 
 import { ActionButton, ActionRow } from './ActionButton';
-import { ConnectionTag, StatusChip, Tag } from './Chips';
+import { ConnectionTag, ModalityTag, StatusChip, Tag } from './Chips';
 import { DetailBanner } from './DetailBanner';
 import { PanelState } from './PanelState';
 import { SceneFact } from './SceneFact';
@@ -142,21 +143,27 @@ function ObservationBox({
 }
 
 /**
- * Expediente individual con el lenguaje del detalle de Tareas: portada 3D, datos con escena y
- * pestañas 3D Resumen / Actividad / Notas / Atenciones. Cambia según la modalidad.
+ * Expediente individual en pantalla completa (revisión 2): cabecera con portada 3D, datos con
+ * escena y acciones; pestañas 3D Resumen / Actividad / Notas / Atenciones debajo. Una sola
+ * superficie de scroll (sin tarjetas desplazables dentro). Cambia según la modalidad.
  */
 export function StudentProfilePanel({
   api,
+  backBar,
   initialTab = 'summary',
   navigate,
   student,
 }: {
   api: TeacherPortalApi;
+  backBar?: ReactNode;
   initialTab?: ProfileTab;
   navigate: TeacherNavigate;
   student: StudentRecord;
 }) {
-  const [tab, setTab] = useState<ProfileTab>(initialTab);
+  const [tab, setTab] = usePersistentState<ProfileTab>(
+    `students.profile.${student.id}.tab`,
+    initialTab,
+  );
   const isReinforcement = student.modality === 'REINFORCEMENT';
   const meta = statusMeta[student.status];
   const palette = status[meta.color];
@@ -343,7 +350,7 @@ export function StudentProfilePanel({
                     </Text>
                   </ProgressRing>
                 }
-                onPress={() => navigate('evaluations', { requestId: evaluation.id })}
+                onPress={() => navigate('evaluations', { evaluationId: evaluation.id })}
                 right={<Tag label={evalMeta.label} tone={evalMeta.color} />}
                 subtitle={`${evaluation.topic} · ${shortDate(evaluation.submittedAt)}`}
                 title={evaluation.title}
@@ -397,7 +404,7 @@ export function StudentProfilePanel({
               <Row3D
                 key={item.id}
                 onPress={() =>
-                  navigate('attention', { attentionsView: 'scheduled', requestId: item.id })
+                  navigate('attention', { appointmentId: item.id, attentionsView: 'scheduled' })
                 }
                 right={<Tag label={apMeta.label} tone={apMeta.color} />}
                 subtitle={`${dayLabel(item.startsAt, api.now)} · ${item.durationMin} min · ${item.subject}`}
@@ -415,49 +422,87 @@ export function StudentProfilePanel({
   const content = { activity, attention: attentions, summary, tasks }[tab];
 
   return (
-    <Card style={styles.card}>
-      <DetailBanner
-        clay={{ kind: 'student', palette }}
-        height={72}
-        pill={{ color: brand.blueDeep, label: modalityMeta[student.modality].label }}
-        uid={`profile-${student.id}`}
-      />
-      <View style={styles.head}>
-        <View style={styles.headText}>
-          <Text numberOfLines={1} style={styles.name}>
-            {student.name}
-          </Text>
-          <Text numberOfLines={1} style={styles.muted}>
-            {seatLabel(student, api.classrooms)}
-          </Text>
+    <ScrollView contentContainerStyle={styles.page} style={styles.fill}>
+      {backBar}
+      <Card style={styles.header}>
+        <DetailBanner
+          clay={{ kind: 'student', palette }}
+          height={88}
+          pill={{ color: brand.blueDeep, label: modalityMeta[student.modality].label }}
+          uid={`profile-${student.id}`}
+        />
+        <View style={styles.head}>
+          <View style={styles.headText}>
+            <Text style={styles.name}>{student.name}</Text>
+            <Text style={styles.muted}>{seatLabel(student, api.classrooms)}</Text>
+            <View style={styles.headTags}>
+              <ModalityTag short value={student.modality} />
+              <StatusChip value={student.status} />
+              <ConnectionTag value={student.connection} />
+            </View>
+          </View>
         </View>
-        <StatusChip value={student.status} />
-        <ConnectionTag value={student.connection} />
-      </View>
 
-      <View style={styles.facts}>
-        <SceneFact
-          label="Promedio"
-          palette={categories.orange}
-          value={student.average === undefined ? 'Sin notas' : `${formatGrade(student.average)}/20`}
-        />
-        <SceneFact
-          label="Avance"
-          palette={BRAND}
-          value={
-            isReinforcement && student.curricularProgress !== undefined
-              ? `${student.curricularProgress} %`
-              : 'No aplica'
-          }
-        />
-        <SceneFact
-          label="Última actividad"
-          palette={categories.green}
-          value={
-            student.lastActivityAt ? relativeTime(student.lastActivityAt, api.now) : 'Sin datos'
-          }
-        />
-      </View>
+        <View style={styles.facts}>
+          <SceneFact
+            label="Promedio"
+            palette={categories.orange}
+            value={
+              student.average === undefined ? 'Sin notas' : `${formatGrade(student.average)}/20`
+            }
+          />
+          <SceneFact
+            label="Avance"
+            palette={BRAND}
+            value={
+              isReinforcement && student.curricularProgress !== undefined
+                ? `${student.curricularProgress} %`
+                : 'No aplica'
+            }
+          />
+          <SceneFact
+            label="Última actividad"
+            palette={categories.green}
+            value={
+              student.lastActivityAt ? relativeTime(student.lastActivityAt, api.now) : 'Sin datos'
+            }
+          />
+        </View>
+
+        <ActionRow>
+          <ActionButton
+            icon={MonitorPlay}
+            label="Ver en el aula"
+            onPress={() =>
+              navigate('classroom', { classroomId: student.classroomId, studentId: student.id })
+            }
+          />
+          {openRequest ? (
+            <ActionButton
+              icon={openRequest.status === 'ACTIVE' ? Headset : ArrowRight}
+              label={openRequest.status === 'ACTIVE' ? 'Ir a la atención activa' : 'Ver solicitud'}
+              onPress={() =>
+                navigate(
+                  'attention',
+                  openRequest.status === 'ACTIVE'
+                    ? { attentionsView: 'active' }
+                    : { attentionsView: 'pending', requestId: openRequest.id },
+                )
+              }
+              variant="primary"
+            />
+          ) : (
+            evaluations.length > 0 && (
+              <ActionButton
+                icon={ClipboardCheck}
+                label="Última evaluación"
+                onPress={() => navigate('evaluations', { evaluationId: evaluations[0]?.id })}
+                variant="primary"
+              />
+            )
+          )}
+        </ActionRow>
+      </Card>
 
       <SegmentedTabs
         accessibilityLabel="Secciones del expediente"
@@ -472,55 +517,20 @@ export function StudentProfilePanel({
         value={tab}
       />
 
-      <ScrollView contentContainerStyle={styles.scroll} nestedScrollEnabled style={styles.fill}>
-        {content}
-      </ScrollView>
-
-      <ActionRow>
-        <ActionButton
-          icon={MonitorPlay}
-          label="Ver en el aula"
-          onPress={() =>
-            navigate('classroom', { classroomId: student.classroomId, studentId: student.id })
-          }
-          style={styles.fill}
-        />
-        {openRequest ? (
-          <ActionButton
-            icon={openRequest.status === 'ACTIVE' ? Headset : ArrowRight}
-            label={openRequest.status === 'ACTIVE' ? 'Ir al caso' : 'Ver solicitud'}
-            onPress={() =>
-              navigate('attention', {
-                attentionsView: openRequest.status === 'ACTIVE' ? 'active' : 'pending',
-                requestId: openRequest.id,
-              })
-            }
-            style={styles.fill}
-            variant="primary"
-          />
-        ) : (
-          evaluations.length > 0 && (
-            <ActionButton
-              icon={ClipboardCheck}
-              label="Evaluaciones"
-              onPress={() => navigate('evaluations', { requestId: evaluations[0]?.id })}
-              style={styles.fill}
-              variant="primary"
-            />
-          )
-        )}
-      </ActionRow>
-    </Card>
+      <Card style={styles.content}>{content}</Card>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, gap: 12, minHeight: 0, padding: 12 },
+  page: { gap: spacing.md, padding: spacing.lg },
+  header: { gap: 12, padding: 12 },
+  content: { gap: spacing.md, padding: spacing.md },
   fill: { flex: 1 },
-  scroll: { gap: spacing.md, paddingBottom: spacing.md, paddingHorizontal: 2 },
   head: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 6 },
-  headText: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 20, letterSpacing: -0.4 },
+  headText: { flex: 1, gap: 2, minWidth: 0 },
+  headTags: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  name: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 22, letterSpacing: -0.4 },
   muted: { color: colors.textMuted, fontFamily: fontFamily.regular, fontSize: 12 },
   note: {
     color: colors.textMuted,

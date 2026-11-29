@@ -4,12 +4,15 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { Raised3D } from '@/components/Raised3D';
 import { colors, fontFamily, spacing } from '@/theme';
 
-/** «Volver» cuando se llega desde otro módulo (mismo botón 3D blanco del detalle de curso). */
+/**
+ * «Volver» a la pantalla de origen (mismo botón 3D blanco del detalle de curso). `label` es el
+ * texto completo («Volver al expediente»); sin él, «Volver».
+ */
 export function BackBar({ label, onBack }: { label?: string; onBack?: () => void }) {
   if (!onBack) return null;
   return (
     <Pressable
-      accessibilityLabel={label ? `Volver a ${label}` : 'Volver'}
+      accessibilityLabel={label ?? 'Volver'}
       accessibilityRole="button"
       onPress={onBack}
       style={styles.wrap}
@@ -17,7 +20,7 @@ export function BackBar({ label, onBack }: { label?: string; onBack?: () => void
       {({ pressed }) => (
         <Raised3D depth={3} faceStyle={styles.face} pressed={pressed} variant="white">
           <ArrowLeft color={colors.text} size={18} strokeWidth={2.4} />
-          <Text style={styles.text}>{label ? `Volver a ${label}` : 'Volver'}</Text>
+          <Text style={styles.text}>{label ?? 'Volver'}</Text>
         </Raised3D>
       )}
     </Pressable>

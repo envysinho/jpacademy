@@ -9,8 +9,9 @@ import { TeacherPortalSessionProvider } from '../data/TeacherPortalSession';
 import { ActiveAttentionBar } from '../components/ActiveAttentionBar';
 import { PanelState } from '../components/PanelState';
 import { attentionMinutes, pendingRequests, studentById } from '../ui/selectors';
+import { ModuleStateProvider, useResetModuleState } from '../ui/moduleState';
 import {
-  sectionLabels,
+  backLabelFor,
   type SectionParams,
   type TeacherNavigate,
   type TeacherSection,
@@ -26,15 +27,31 @@ import { TeacherStudents } from './TeacherStudents';
 
 type Entry = { nonce: number; params: SectionParams; section: TeacherSection };
 
+/** Entrada que muestra un registro concreto (no un listado). */
+const isDetail = (params: SectionParams) =>
+  Boolean(params.requestId || params.appointmentId || params.evaluationId || params.studentId);
+
 function Portal({ onSignOut }: { onSignOut: () => void }) {
   const api = useTeacherPortal();
+  const resetModule = useResetModuleState();
   const [entry, setEntry] = useState<Entry>({ nonce: 0, params: {}, section: 'home' });
-  // Pila de origen para «Volver» cuando se navega entre módulos (no desde el sidebar).
+  // Pila de origen para «Volver»: listado → detalle y saltos entre módulos (no el sidebar).
+  // Cada módulo recupera su búsqueda, filtros, bloques y scroll desde `ModuleStateProvider`.
   const [history, setHistory] = useState<Entry[]>([]);
 
   const navigate = useCallback<TeacherNavigate>(
-    (section, params = {}) => {
-      setHistory((stack) => [...stack, entry]);
+    (section, params = {}, options = {}) => {
+      if (!options.replace) setHistory((stack) => [...stack, entry]);
+      else {
+        // Sustituir un detalle por otra vista del mismo listado (p. ej. tomar una solicitud →
+        // atención activa): si debajo está ese mismo listado, «Volver» ya no aporta nada.
+        setHistory((stack) => {
+          const previous = stack[stack.length - 1];
+          const sameList =
+            previous?.section === section && !isDetail(previous.params) && !isDetail(params);
+          return sameList ? stack.slice(0, -1) : stack;
+        });
+      }
       setEntry({ nonce: entry.nonce + 1, params, section });
     },
     [entry],
@@ -48,8 +65,10 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
   }, [entry.nonce, history]);
 
   const selectFromSidebar = (key: string) => {
+    const section = key as TeacherSection;
     setHistory([]);
-    setEntry({ nonce: entry.nonce + 1, params: {}, section: key as TeacherSection });
+    resetModule(section);
+    setEntry({ nonce: entry.nonce + 1, params: {}, section });
   };
 
   const pendingCount = pendingRequests(api.requests).length;
@@ -63,17 +82,20 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
 
   const previous = history[history.length - 1];
   const backProps = previous
-    ? { backLabel: sectionLabels[previous.section], onBack: back }
+    ? { backLabel: backLabelFor(previous.section, previous.params), onBack: back }
     : { backLabel: undefined, onBack: undefined };
 
   const active = api.activeRequest;
   const activeStudent = studentById(api.students, active?.studentId);
   // Atenciones abre en la atención activa si existe; si no, en Pendientes.
   const defaultView = active ? 'active' : 'pending';
-  // En Inicio la tarjeta destacada ya muestra la atención activa; dentro de ella sobra.
+  // En Inicio y en los listados de Atenciones la tarjeta destacada ya muestra la atención
+  // activa; ahí la barra sobra (en los detalles sí se muestra).
   const isInsideActive =
     entry.section === 'home' ||
-    (entry.section === 'attention' && (entry.params.attentionsView ?? defaultView) === 'active');
+    (entry.section === 'attention' &&
+      !entry.params.appointmentId &&
+      (!entry.params.requestId || entry.params.attentionsView === 'active'));
 
   const content = (() => {
     if (api.loadState === 'loading')
@@ -122,7 +144,7 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
             {...backProps}
           />
         );
-      // Módulos de Codex (sin cambios): leen el mismo store compartido.
+      // Evaluaciones y Estadísticas: lógica y contratos de Codex; presentación de Claude.
       case 'evaluations':
         return (
           <EvaluationsScreen
@@ -133,7 +155,14 @@ function Portal({ onSignOut }: { onSignOut: () => void }) {
           />
         );
       case 'statistics':
-        return <StatisticsScreen key={entry.nonce} {...backProps} />;
+        return (
+          <StatisticsScreen
+            key={entry.nonce}
+            navigate={navigate}
+            params={entry.params}
+            {...backProps}
+          />
+        );
       default:
         return <TeacherHome key={entry.nonce} navigate={navigate} />;
     }
@@ -170,7 +199,9 @@ export function TeacherPortalScreen({ onSignOut }: { onSignOut: () => void }) {
     // Store de Codex (fuente de verdad) → adaptador de presentación de la UI.
     <TeacherPortalSessionProvider>
       <TeacherPortalDataProvider displayName={session?.displayName ?? 'Docente'}>
-        <Portal onSignOut={onSignOut} />
+        <ModuleStateProvider>
+          <Portal onSignOut={onSignOut} />
+        </ModuleStateProvider>
       </TeacherPortalDataProvider>
     </TeacherPortalSessionProvider>
   );

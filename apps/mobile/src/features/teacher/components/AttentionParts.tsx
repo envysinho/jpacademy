@@ -1,5 +1,6 @@
 import {
   CircleCheck,
+  Clock3,
   FileText,
   Image as ImageIcon,
   Repeat,
@@ -14,13 +15,23 @@ import { GoogleMeetIcon } from '@/components/brand/GoogleMeetIcon';
 import { Clay3DIcon, type Clay3DKind } from '@/components/Clay3DIcon';
 import { Raised3D } from '@/components/Raised3D';
 import { SoftScene } from '@/components/SoftScene';
+import { CourseBanner } from '@/features/dashboard/components/courses/CourseBanner';
 import { brand, categories, colors, fontFamily, radius, shadows, spacing } from '@/theme';
 
-import type { AttentionOutcome, ChatLine, Evidence, HelpRequest } from '../ui/portalContract';
-import { clock } from '../ui/time';
+import type {
+  AttentionOutcome,
+  ChatLine,
+  Classroom,
+  Evidence,
+  HelpRequest,
+  StudentRecord,
+} from '../ui/portalContract';
+import { seatLabel } from '../ui/selectors';
+import { clock, duration } from '../ui/time';
 
 import { ActionButton } from './ActionButton';
-import { Tag } from './Chips';
+import { ModalityTag, Tag } from './Chips';
+import { subjectVisual } from './subjectVisuals';
 
 const BRAND = { base: brand.blue, ink: brand.blueDeep, soft: brand.blueSoft };
 
@@ -41,6 +52,88 @@ export function Block({
       </View>
       {children}
     </View>
+  );
+}
+
+/** Miniatura de la materia (portada 3D original, como en las filas de Tareas). */
+export function SubjectThumb({
+  id,
+  size = 56,
+  subject,
+}: {
+  id: string;
+  size?: number;
+  subject: string;
+}) {
+  const visual = subjectVisual(subject);
+  return (
+    <CourseBanner
+      compact
+      color={visual.color}
+      icon={visual.icon}
+      style={{ height: size, width: size }}
+      uid={`at-${id}`}
+    />
+  );
+}
+
+/** Tiempo de espera: naranja a partir de 15 min. */
+export function WaitChip({ minutes }: { minutes: number }) {
+  const long = minutes >= 15;
+  return (
+    <View
+      accessibilityLabel={`Espera ${duration(minutes)}`}
+      style={[styles.waitChip, { backgroundColor: long ? categories.orange.soft : colors.track }]}
+    >
+      <Clock3 color={long ? categories.orange.ink : colors.text} size={13} strokeWidth={2.4} />
+      <Text numberOfLines={1} style={[styles.waitText, long && { color: categories.orange.ink }]}>
+        {duration(minutes)}
+      </Text>
+    </View>
+  );
+}
+
+/** Cabecera del caso: título, nombre, aula/asiento y modalidad. */
+export function CaseHead({
+  classrooms,
+  right,
+  student,
+  title,
+}: {
+  classrooms: Classroom[];
+  right?: ReactNode;
+  student?: StudentRecord;
+  title: string;
+}) {
+  return (
+    <View style={styles.caseHead}>
+      <Text style={styles.caseTitle}>{title}</Text>
+      {student && (
+        <View style={styles.caseMeta}>
+          <Text style={styles.caseStudent}>{student.name}</Text>
+          <Text style={styles.meta}>· {seatLabel(student, classrooms)}</Text>
+          <ModalityTag value={student.modality} />
+          {right}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Conversación previa con la IA (solo lectura). */
+export function AiConversation({ request }: { request: HelpRequest }) {
+  return (
+    <Block right={<Tag label="Solo lectura" />} title="Conversación previa con la IA">
+      {request.aiConversation.length ? (
+        <View style={styles.chatList}>
+          {request.aiConversation.map((line) => (
+            <ChatBubble key={line.id} line={line} />
+          ))}
+        </View>
+      ) : (
+        <Text style={styles.bodyMuted}>Sin conversación previa registrada.</Text>
+      )}
+    </Block>
   );
 }
 
@@ -332,6 +425,20 @@ export function FinishAttentionModal({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  waitChip: {
+    alignItems: 'center',
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  waitText: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 12 },
+  caseHead: { gap: 6 },
+  caseTitle: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 22, letterSpacing: -0.4 },
+  caseMeta: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  caseStudent: { color: colors.text, fontFamily: fontFamily.semibold, fontSize: 14 },
+  chatList: { gap: 12, paddingVertical: spacing.xs },
   block: { gap: 8, paddingHorizontal: 6 },
   blockHeader: {
     alignItems: 'center',
