@@ -34,7 +34,10 @@ export type Clay3DKind =
   | 'headset'
   | 'board'
   | 'chart'
-  | 'chat';
+  | 'chat'
+  | 'teacher'
+  | 'ai'
+  | 'coin';
 export type ClayPalette = { base: string; ink: string; soft: string };
 
 const WHITE = colors.surface;
@@ -371,7 +374,93 @@ function Chat({ hl, palette }: PartProps) {
   );
 }
 
+/** Docente frente a una pizarra (panel de administrador: módulo Docentes). */
+function Teacher({ hl, palette }: PartProps) {
+  return (
+    <G>
+      <Solid d={rr(44, 8, 50, 38, 8)} depth={4} hl={hl} palette={palette} />
+      <Path d={rr(50, 14, 38, 26, 4)} fill={WHITE} />
+      <Path
+        d="M56 22 H80 M56 31 H70"
+        stroke={palette.base}
+        strokeLinecap="round"
+        strokeOpacity={0.6}
+        strokeWidth={3.5}
+      />
+      <Path d="M64 74 L84 48" stroke={palette.ink} strokeLinecap="round" strokeWidth={4.5} />
+      <Solid d="M8 92 Q8 62 38 62 Q68 62 68 92 Z" depth={4} hl={hl} palette={palette} />
+      <Path d="M32 62 L38 75 L44 62 Z" fill={WHITE} opacity={0.9} />
+      <Solid
+        d="M22 42 A16 16 0 1 0 54 42 A16 16 0 1 0 22 42 Z"
+        depth={4}
+        hl={hl}
+        palette={palette}
+      />
+      <Circle cx={33} cy={43} fill={WHITE} opacity={0.9} r={2.4} />
+      <Circle cx={44} cy={43} fill={WHITE} opacity={0.9} r={2.4} />
+    </G>
+  );
+}
+
+/** Chip con destello (panel de administrador: uso de IA y tokens). */
+function Ai({ hl, palette }: PartProps) {
+  const pins = [34, 47, 60];
+  return (
+    <G>
+      {pins.map((at) => (
+        <G key={at}>
+          <Path d={rr(at, 10, 6, 14, 3)} fill={palette.ink} />
+          <Path d={rr(at, 78, 6, 14, 3)} fill={palette.ink} />
+          <Path d={rr(8, at, 14, 6, 3)} fill={palette.ink} />
+          <Path d={rr(80, at, 14, 6, 3)} fill={palette.ink} />
+        </G>
+      ))}
+      <Solid d={rr(18, 18, 62, 62, 15)} hl={hl} palette={palette} />
+      <Path
+        d="M48 30 Q51 46 66 49 Q51 52 48 68 Q45 52 30 49 Q45 46 48 30 Z"
+        fill={WHITE}
+        opacity={0.95}
+      />
+      <Path
+        d="M66 26 Q67.5 32 73 33.5 Q67.5 35 66 41 Q64.5 35 59 33.5 Q64.5 32 66 26 Z"
+        fill={WHITE}
+        opacity={0.85}
+      />
+    </G>
+  );
+}
+
+/** Moneda con símbolo de costo (costos estimados de IA). */
+function Coin({ hl, palette }: PartProps) {
+  return (
+    <G>
+      <Circle cx={53} cy={55} fill={palette.ink} r={34} />
+      <Circle cx={50} cy={49} fill={palette.base} r={34} />
+      <Circle cx={50} cy={49} fill={`url(#${hl})`} r={34} />
+      <Circle
+        cx={50}
+        cy={49}
+        fill="none"
+        r={25}
+        stroke={WHITE}
+        strokeOpacity={0.35}
+        strokeWidth={3}
+      />
+      <Path d="M50 30 V68" stroke={WHITE} strokeLinecap="round" strokeWidth={5} />
+      <Path
+        d="M60 37 Q50 31 42 35 Q35 40 42 46 L58 52 Q65 58 58 63 Q50 68 40 62"
+        fill="none"
+        stroke={WHITE}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={7}
+      />
+    </G>
+  );
+}
+
 const PARTS: Record<Clay3DKind, (props: PartProps) => React.JSX.Element> = {
+  ai: Ai,
   badge: Badge,
   board: Board,
   book: Book,
@@ -381,11 +470,13 @@ const PARTS: Record<Clay3DKind, (props: PartProps) => React.JSX.Element> = {
   chat: Chat,
   clipboard: Clipboard,
   clock: Clock,
+  coin: Coin,
   flame: Flame,
   flask: Flask,
   headset: Headset,
   monitor: Monitor,
   student: Student,
+  teacher: Teacher,
   trophy: Trophy,
 };
 

@@ -309,3 +309,37 @@ Ver [`PENDIENTES.md`](PENDIENTES.md) (lista única).
 - Rehechos: Inicio, Aula en vivo, Estudiantes, Atenciones, y la presentación de Evaluaciones y Estadísticas de Codex (su lógica y contratos intactos). Nuevos componentes 3D en `features/teacher/components`; `Clay3DIcon` con `headset`, `board`, `chart` y `chat`; sidebar docente con iconos de arcilla.
 - Coherencia: el promedio por alumno y del grupo se calcula desde las notas vigentes del store (se actualiza al corregir y coincide entre Inicio y Estadísticas).
 - Verificado: typecheck, lint, prueba de lógica y emulador con sidebar plegado y desplegado, incluidos los flujos de atención y de corrección. Detalle en [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md) §6.
+
+### 2026-11-27 UTC — Claude (portal docente: refinamiento UX, revisión 2)
+
+- Fuente: `EdTech_Docente_Refinamiento_UX_UI.zip` (sin versionar) → copia en [`DOCENTE_UX_REVISION_2.md`](DOCENTE_UX_REVISION_2.md). Detalle en [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md) §8; estilo en `ESTILO_VISUAL.md` §10.3; decisiones D-27 y D-28.
+- Codex: sin actividad detectada (worktrees `jpacademy-teacher-demo` y `jpacademy-teacher-ui` limpios y por detrás de `main`). Trabajo directo en `main`, sin commit.
+- Sin tocar: `packages/shared/src/teacherPortal.ts`, `features/teacher/data/*`, sidebar, Aula en vivo (`LiveClassroom`, `ClassroomPlan`, `StudentLivePanel`), portal del alumno y las credenciales demo modificadas sin commit por otra persona (`demoAuthService.ts`, `AUTH_DEMO.md`, etc.). `SceneStatTile`: solo la prop aditiva `variant="filter"`.
+- Verificado: typecheck, lint, Prettier y `build` de `@academy/mobile`; recorrido completo en `Tablet_Academy_8_7` con sidebar plegado y desplegado (PORTAL_DOCENTE §8.4), y Inicio y Tareas del alumno sin cambios.
+- No verificado: < 760 dp, teclado sobre el chat, tablet física.
+- Siguiente acción: validar con el usuario D-28 (destino de «Ver actividad» y orden de «Requieren atención») y acordar con Codex que el servicio reciba la hora al tomar o finalizar una atención.
+
+### 2026-11-27 UTC — Claude (portal docente: responsive con sidebar desplegado)
+
+- `EvaluationsScreen` (pies cortos: «Entregas», «Por revisar»; antes partían en dos líneas y cortaban el título), `TeacherHome` (la espera va primero en «Requieren atención»), `TeacherStudents` (filtros a todo el ancho cuando la barra pasa a dos filas; la cuadrícula muestra solo el tema), `StudentProfilePanel` (etiquetas bajo el nombre), `ActiveAttention` (cabecera en una fila: «Expediente», «Meet (demo)», «Finalizar atención»; pestaña «Historial IA» sin contador), `StatisticsScreen` («cifras simuladas» en el subtítulo de cada bloque, n en los pies y definiciones de espera/duración en la nota).
+- Verificado: typecheck, lint y Prettier; en `Tablet_Academy_8_7` con el sidebar desplegado: Inicio, Estudiantes, expediente, Atenciones (cola, detalle y atención activa), Evaluaciones (lista y detalle) y Estadísticas (general y académica).
+
+### 2026-11-27 UTC — Claude (portal docente: revisión 3, Atenciones y Evaluaciones)
+
+- Fuente: `Teacher_Atenciones_Evaluaciones/README.md` (paquete `EdTech_Atenciones_Evaluaciones_Refinamiento.zip`, sin versionar) → copia en [`DOCENTE_UX_REVISION_3.md`](DOCENTE_UX_REVISION_3.md). Detalle en [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md) §9; estilo en `ESTILO_VISUAL.md` §10.4; decisión D-29.
+- Codex: sin actividad (worktrees limpios). Trabajo directo en `main`, sin commit. Sin tocar contratos, `features/teacher/data/*`, Inicio, Aula en vivo, Estudiantes, Estadísticas ni el portal del alumno.
+- Nuevo `components/ModuleHeader.tsx`; rehechos `screens/Attentions.tsx` y el listado de `screens/EvaluationsScreen.tsx`; ajustes en `AttentionDetails`, `ActiveAttention`, `TeacherPortalScreen` (barra activa y `replace`), `statusVisuals`, `SegmentedTabs`, `LoadMoreFooter`, `AttentionParts`, `moduleState` y escenarios de volumen en `mocks/teacherDemoSeed.ts` (`EXPO_PUBLIC_TEACHER_DEMO_SCENARIO`, documentado en `apps/mobile/.env.example`).
+- Verificado: typecheck, lint, Prettier y `build`; emulador con sidebar plegado y desplegado en los escenarios `default`, `many` (124 solicitudes, 152 evaluaciones) y `empty` (PORTAL_DOCENTE §9.5). Capturas en `Teacher_Atenciones_Evaluaciones/resultado/`.
+- Estado demo del emulador: se tomó y finalizó la atención de Antonella Ríos y se corrigió la evaluación de Thiago Paredes (10,5 → 12); luego se recargó la app con el escenario por defecto (estado inicial).
+- No verificado: < 760 dp, tablet física, teclado sobre el chat.
+
+### 2026-11-29 UTC — Claude (panel de administrador, Fase 1)
+
+- Fuente: `EdTech_Admin_Panel_Especificacion.md` → copia en [`ADMIN_PANEL_ESPECIFICACION.md`](ADMIN_PANEL_ESPECIFICACION.md). Detalle en [`PORTAL_ADMIN.md`](PORTAL_ADMIN.md); estilo en `ESTILO_VISUAL.md` §11; decisión D-30.
+- Trabajo directo en `main`, **sin commit** (pedido del usuario: no subir hasta terminar). Se suma a los cambios del docente que ya estaban sin commit.
+- Nuevo `apps/mobile/src/features/admin/` (contrato, semilla, selectores, IA, componentes y 12 pantallas). Modificados de forma aditiva: `app/(app)/admin.tsx`, `roleNavigation.ts` (ADMIN), `Clay3DIcon.tsx` (`teacher`, `ai`, `coin`), `teacher/ui/moduleState.tsx` (solo el tipo de `useResetModuleState`).
+- Sin tocar: pantallas, datos y contratos del alumno y del docente; `packages/shared`.
+- Verificado: `tsc --noEmit`, `eslint .`, Prettier y `expo export --platform android`; recorrido en `Tablet_Academy_8_7` con sidebar plegado y desplegado (PORTAL_ADMIN §7.1) y portal docente intacto.
+- Credenciales demo del administrador cambiadas a `admin` / `123` (pedido del usuario; `demoAuthService.ts` y `AUTH_DEMO.md`), verificado en el emulador.
+- Codex no está disponible por un tiempo: Claude asume todo el trabajo hasta nuevo aviso.
+- Siguiente acción: empaquetar un APK para probar el rendimiento en una tablet física (pedido del usuario).

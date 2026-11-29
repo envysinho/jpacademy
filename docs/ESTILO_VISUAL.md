@@ -212,19 +212,19 @@ Regla del bloque de marca: el subtítulo se ajusta para que **termine a la misma
 
 **Decisión del usuario (2026-11-27):** el portal docente sigue **la misma línea 3D que el alumno**. Se descartó la variante «sobria» inicial. Mismo shell, mismos tokens y los mismos componentes (`SceneStatTile`, `Raised3D`, `SoftScene`, `Clay3DIcon`, `CourseBanner`, `CardHeader clay`). Código: `features/teacher/` · módulos en [PORTAL_DOCENTE](PORTAL_DOCENTE.md).
 
-| Patrón del alumno | Equivalente docente |
-| --- | --- |
-| Sidebar con iconos de arcilla | Inicio = monitor verde · Aula en vivo = pizarra roja (`board`) · Estudiantes = estudiante naranja · Atenciones = auriculares verdes (`headset`) · Evaluaciones = portapapeles naranja · Estadísticas = gráfico rojo (`chart`). Contador `badge` en Atenciones |
-| Tarjeta destacada azul «Continúa aprendiendo» | `TeacherHero` (Inicio): saludo, situación, chips de vidrio, auriculares de arcilla blanca y botón `Raised3D` blanco al caso. Fuera del Inicio, la barra azul `ActiveAttentionBar` (atención activa) cumple ese papel |
-| `SceneStatTile` como selector (Tareas) | Atenciones (Pendientes/Activa/Programadas/Historial) y Evaluaciones (Todas/Por IA/En revisión/Corregidas). Informativas en Aula en vivo y Estadísticas |
-| Fila de Tareas (miniatura 3D, selección `blueSoft` + escena) | `StudentRow` con `StudentThumb` (figura de arcilla en el color del estado) o la portada de la materia (`subjectVisuals.ts`) |
-| Detalle de Tareas (portada + píldora) | `DetailBanner` en el detalle del aula, del expediente, de solicitudes, asesorías, historial y evaluaciones |
-| Pestañas 3D de Cursos | `SegmentedTabs` (activa `Raised3D primary`; con `fill` oculta contadores si no caben) |
-| Racha (libros 3D) | Cuadrícula de asientos 3D de «Tu aula ahora», agrupada por estado, con leyenda |
-| Barras 3D de práctica | Distribución de notas (Inicio y Estadísticas) |
-| Agenda del calendario | Asesorías programadas (hora + tarjeta `soft` con escena y objeto 3D) |
-| Resultado con escena (nota / vencida) | Nota vigente (verde ≥ 11, roja < 11), resultado de la atención, `Notice` |
-| Botones `Raised3D` | `ActionButton` (píldora; `primary`/`white`/`soft`); `ActionRow` apila los botones si el panel es estrecho |
+| Patrón del alumno                                            | Equivalente docente                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sidebar con iconos de arcilla                                | Inicio = monitor verde · Aula en vivo = pizarra roja (`board`) · Estudiantes = estudiante naranja · Atenciones = auriculares verdes (`headset`) · Evaluaciones = portapapeles naranja · Estadísticas = gráfico rojo (`chart`). Contador `badge` en Atenciones |
+| Tarjeta destacada azul «Continúa aprendiendo»                | `TeacherHero` (Inicio): saludo, situación, chips de vidrio, auriculares de arcilla blanca y botón `Raised3D` blanco al caso. Fuera del Inicio, la barra azul `ActiveAttentionBar` (atención activa) cumple ese papel                                          |
+| `SceneStatTile` como selector (Tareas)                       | Atenciones (Pendientes/Activa/Programadas/Historial) y Evaluaciones (Todas/Por IA/En revisión/Corregidas). Informativas en Aula en vivo y Estadísticas                                                                                                        |
+| Fila de Tareas (miniatura 3D, selección `blueSoft` + escena) | `RecordCard` (revisión 2, §10.3) con `StudentThumb` (figura de arcilla en el color del estado) o la portada de la materia (`subjectVisuals.ts`)                                                                                                               |
+| Detalle de Tareas (portada + píldora)                        | `DetailBanner` en el detalle del aula, del expediente, de solicitudes, asesorías, historial y evaluaciones                                                                                                                                                    |
+| Pestañas 3D de Cursos                                        | `SegmentedTabs` (activa `Raised3D primary`; con `fill` oculta contadores si no caben)                                                                                                                                                                         |
+| Racha (libros 3D)                                            | Cuadrícula de asientos 3D de «Tu aula ahora», agrupada por estado, con leyenda                                                                                                                                                                                |
+| Barras 3D de práctica                                        | Distribución de notas (Inicio y Estadísticas)                                                                                                                                                                                                                 |
+| Agenda del calendario                                        | Asesorías programadas (hora + tarjeta `soft` con escena y objeto 3D)                                                                                                                                                                                          |
+| Resultado con escena (nota / vencida)                        | Nota vigente (verde ≥ 11, roja < 11), resultado de la atención, `Notice`                                                                                                                                                                                      |
+| Botones `Raised3D`                                           | `ActionButton` (píldora; `primary`/`white`/`soft`); `ActionRow` apila los botones si el panel es estrecho                                                                                                                                                     |
 
 Kit `Clay3DIcon` ampliado (aditivo): `headset`, `board`, `chart`, `chat`.
 
@@ -232,21 +232,62 @@ Kit `Clay3DIcon` ampliado (aditivo): `headset`, `board`, `chart`, `chat`.
 
 Grupo de tokens **separado de `categories`**. Siempre color + icono + etiqueta (`StatusChip`, con etiqueta corta `short` en filas estrechas). El rojo indica una situación, nunca el valor del alumno.
 
-| Estado | Token | Icono | Corta |
-| --- | --- | --- | --- |
-| Aprendiendo | `status.learning` (= `categories.green`) | `BookOpen` | Aprende |
-| Practicando | `status.practicing` (= `categories.blue`) | `PencilLine` | Practica |
-| Consultando IA | `status.ai` — `#7C3AED` / `#F1EAFE` / ink `#6D28D9` | `Sparkles` | Con IA |
-| Esperando ayuda | `status.waiting` (= `categories.orange`) | `Hand` | Espera ayuda |
-| Requiere intervención | `status.intervention` (= `categories.red`) | `CircleAlert` | Intervención |
-| En atención | `status.attention` — `#0D9488` / `#E3F5F3` / ink `#0F766E` | `Headset` | En atención |
-| Inactivo | `status.idle` — `#94A3B8` / `#F1F5F9` / ink `#475569` | `Pause` | Inactivo |
+| Estado                | Token                                                      | Icono         | Corta        |
+| --------------------- | ---------------------------------------------------------- | ------------- | ------------ |
+| Aprendiendo           | `status.learning` (= `categories.green`)                   | `BookOpen`    | Aprende      |
+| Practicando           | `status.practicing` (= `categories.blue`)                  | `PencilLine`  | Practica     |
+| Consultando IA        | `status.ai` — `#7C3AED` / `#F1EAFE` / ink `#6D28D9`        | `Sparkles`    | Con IA       |
+| Esperando ayuda       | `status.waiting` (= `categories.orange`)                   | `Hand`        | Espera ayuda |
+| Requiere intervención | `status.intervention` (= `categories.red`)                 | `CircleAlert` | Intervención |
+| En atención           | `status.attention` — `#0D9488` / `#E3F5F3` / ink `#0F766E` | `Headset`     | En atención  |
+| Inactivo              | `status.idle` — `#94A3B8` / `#F1F5F9` / ink `#475569`      | `Pause`       | Inactivo     |
 
 **Conexión** es otra dimensión y va en **monocromo** (`Wifi`, `WifiOff`, `CircleHelp`); en el aula, el alumno sin conexión se atenúa.
 
 ### 10.2 Reglas propias del docente
 
-- **Listas con scroll interno; nunca se ocultan filas**: un alumno que requiere intervención no puede quedar fuera de vista (a diferencia de `FitList` del alumno).
+- ~~Listas con scroll interno~~ (sustituido por la revisión 2, §10.3): las tarjetas de resumen no tienen scroll; muestran una vista previa de filas completas con «Mostrando X de N» y un acceso visible al listado completo, donde nada queda oculto.
 - Todo lo simulado lleva marca visible (`DemoTag`, «Control demo», «Chat simulado», «Ficticias»).
 - En filas de cuatro `SceneStatTile`, etiquetas y pies **cortos** (la tarjeta tiene alto fijo; con el sidebar desplegado cada una mide ~210 dp).
-- Sin títulos de página (igual que el alumno). «Volver a {módulo}» (`BackBar`) solo cuando se llega desde otro módulo.
+- Sin títulos de página (igual que el alumno). `BackBar` aparece al llegar desde otra pantalla y nombra el origen real («Volver a la cola», «Volver al expediente»…).
+
+### 10.3 Revisión 2 (2026-11-27): listados, detalles y carga incremental
+
+Fuente: [DOCENTE_UX_REVISION_2](DOCENTE_UX_REVISION_2.md). Prevalece sobre §10.2 en Inicio, Estudiantes, Atenciones, Evaluaciones y Estadísticas. **Los assets 3D, colores, degradados y sombras no cambian**; cambian estructura, contenido y navegación.
+
+- **Registro horizontal** (`RecordCard`): asset 3D original a la izquierda (portada de materia, figura de estudiante o icono de arcilla), información en el centro y estado/nota/acción + chevron a la derecha. `Raised3D white` con canto 3; con `highlight` (p. ej. intervención) cara `soft` con escena. **Radio local 16** (`RECORD_RADIUS`; tarjetas generales siguen en 20).
+- **Contenedor único**: cada directorio o cola vive en una sola `Card` de ancho completo, sin panel de detalle permanente. Una sola superficie de scroll (`FlatList`) por vista; sin `ScrollView` anidados.
+- **Detalle independiente**: seleccionar un registro abre su pantalla con `BackBar` y un único scroll; las acciones principales van en la cabecera (visibles sin desplazarse).
+- **Carga incremental** (`usePagedList` + `LoadMoreFooter`): bloques de 10–12, «Mostrando X de N», «Cargar más», cargando, error con «Reintentar» y «Fin de resultados». Sin paginación numérica.
+- **Tarjetas-filtro** (`SceneStatTile variant="filter"`, prop aditiva): radio 16, borde de selección 1,5 dp y barra de 4 dp (el alumno sigue con 20 / 2 / 5).
+- **Vistas previas sin scroll** (Inicio): hasta 3 filas completas según el alto disponible (`fitRows`), pie fijo con «Mostrando X de N» y botón `Raised3D white` de 40 dp.
+- **Cuadrícula/lista** (`ViewToggle`, mismo control que Mis cursos): columnas según ancho (tarjeta mínima 300 dp → 3 con sidebar plegado, 2 desplegado).
+- **Gráficas** (`BarChart3D`): barras 3D con valor encima, etiqueta debajo y escala indicada en el pie de la tarjeta; solo días o rangos con datos.
+- **Estado al volver** (`moduleState`): búsqueda, filtro, vista, bloques cargados, pestaña y scroll se restauran; entrar desde el sidebar reinicia el módulo.
+
+### 10.4 Revisión 3 (2026-11-27): Atenciones y Evaluaciones
+
+Fuente: [DOCENTE_UX_REVISION_3](DOCENTE_UX_REVISION_3.md). Sustituye en estos dos módulos las cuatro tarjetas-filtro de §10.3; el resto de §10.3 sigue.
+
+- **Cabecera de dos tarjetas** (`components/ModuleHeader.tsx`), ~60/40, compactas (mín. 116 dp), **radio local 18**:
+  - `HeroStatusCard`: degradado azul de la tarjeta destacada del Inicio (`blue → blueDeep → blueNight`), halo, «∑» de fondo y headset 3D en arcilla blanca; píldora de vidrio con punto de estado (verde disponible, naranja ocupado, gris no disponible), frase principal en blanco 22 bold y botón `Raised3D white` con flecha.
+  - `SceneCard`: fondo `soft` + `SoftScene` + objeto 3D original abajo a la derecha (calendario verde, gráfico azul, llama roja); rótulo 14 semibold, cifra 24 extrabold con unidad en gris y enlace de acción en el `ink` de la paleta.
+  - Atenciones usa una tarjeta azul + una escena; Evaluaciones, dos escenas (azul y roja): las dos pantallas ya no se parecen.
+- **Selector**: una sola `SegmentedTabs fill` bajo la cabecera (Atenciones) o dentro del contenedor (Evaluaciones), con contadores; admite texto (p. ej. «0/1»).
+- **Filas compactas**: `RecordCard` de 64 dp con asset de 44 dp, dos líneas de texto y, a la derecha, una etiqueta + una cifra en hueco de ancho fijo (espera 112 dp, nota 76 dp) para que queden alineadas entre filas. Sin fila de chips bajo el texto.
+- **Etiqueta única de la cola** (`queueLabelMeta`): «Solicitó ayuda» (`waiting`, mano) o «Requiere intervención · IA» (`intervention`, alerta). Estado y origen siguen separados en los datos.
+- **Estado de evaluación** con icono y texto corto (`evaluationStatusMeta.short`): Por IA (`ai`, destellos) · En revisión (`intervention`, alerta) · Corregida (`practicing`, lápiz). Nota con `ProgressRing` de 40 dp o «Sin calificar» (nunca 0).
+- **Contenedor sin estirar**: `Card` con `flexShrink: 1` y `FlatList` con `flexGrow: 0`; con pocos registros el resto es fondo de pantalla.
+- **Sin pie técnico**: «Mostrando X de N» solo mientras quedan registros; nada al agotarlos.
+
+## 11. Panel de administrador (2026-11-29)
+
+Misma línea 3D que alumno y docente (D-24, D-30); se reutilizan los patrones de §10.3 y §10.4. Detalle en [PORTAL_ADMIN](PORTAL_ADMIN.md).
+
+- **Iconos de arcilla nuevos** (`Clay3DIcon`, aditivos): `teacher` (docente frente a una pizarra), `ai` (chip con destello) y `coin` (moneda de costo). Sidebar del admin: Inicio verde, Estudiantes naranja, Docentes rojo, Atenciones verde, Evaluaciones naranja, Estadísticas rojo, IA verde.
+- **Presencia del docente** (`presenceMeta`): Disponible (`learning`, círculo), Atendiendo (`attention`, headset), Inactivo (`waiting`, pausa), Sin conexión (`idle`, wifi tachado). Siempre icono + texto.
+- **`KpiTile`**: versión estrecha de `SceneStatTile` (radio 16, mín. 88 dp, objeto 3D de 46 dp abajo a la derecha, cifra 28 extrabold, pie de una línea en el `ink` de la paleta). Seis por fila en el Inicio.
+- **`FilterMenu`**: botón `Raised3D white` «Etiqueta: valor ▾» (cara `soft` de marca cuando el filtro no es el predeterminado) que abre una hoja con opciones 3D (`primary` la elegida). Sustituye filas de pestañas cuando hay muchas opciones (docente, modalidad, carga, periodo…).
+- **Sello de frescura** (`FreshnessTag`): «En vivo · actualizado hh:mm» (`learning`) frente a «Histórico» (neutro).
+- **Barra apilada 3D** del Inicio: tramos con cara del color del estado y canto `ink`; la leyenda es pulsable y lleva cifra (no depende solo del color). «Sin conexión» en gris `trackFill`.
+- **Dinero**: «US$ 12,34» (coma decimal, espacio de miles); tokens «845», «84,5 k», «1,23 M», siempre con la unidad «tokens» cerca. Nunca en la misma cifra.

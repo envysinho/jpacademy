@@ -1,6 +1,6 @@
 # Autenticación demo móvil
 
-Última actualización: 2026-11-26 (UTC).
+Última actualización: 2026-11-27 (UTC).
 
 La autenticación actual es un adaptador local exclusivo para desarrollo y pruebas visuales. No usa API, base de datos, JWT, almacenamiento de contraseñas ni servicios externos. Sus barreras de rutas no son autorización de producción.
 
@@ -18,16 +18,16 @@ Con `EXPO_PUBLIC_DEMO_AUTH_ENABLED` ausente (el caso de esta exportación), la e
 
 ## Cuentas públicas ficticias
 
-El formulario existente solicita correo electrónico, por lo que los identificadores usan el dominio reservado `.test`.
+El campo de acceso acepta el identificador de cada cuenta demo; no es necesario usar un correo electrónico.
 
-| Usuario                      | Contraseña        | Rol       | Modalidad        | Destino                   |
-| ---------------------------- | ----------------- | --------- | ---------------- | ------------------------- |
-| `student.refuerzo@demo.test` | `DemoRefuerzo26!` | `STUDENT` | `REINFORCEMENT`  | `/student-reinforcement`  |
-| `student.escolar@demo.test`  | `DemoEscolar26!`  | `STUDENT` | `SCHOOL_SUPPORT` | `/student-school-support` |
-| `teacher.demo@demo.test`     | `DemoDocente26!`  | `TEACHER` | —                | `/teacher`                |
-| `admin.demo@demo.test`       | `DemoAdmin26!`    | `ADMIN`   | —                | `/admin`                  |
+| Usuario       | Contraseña | Rol       | Modalidad        | Destino                   |
+| ------------- | ---------- | --------- | ---------------- | ------------------------- |
+| `estudianteR` | `123`      | `STUDENT` | `REINFORCEMENT`  | `/student-reinforcement`  |
+| `estudianteT` | `123`      | `STUDENT` | `SCHOOL_SUPPORT` | `/student-school-support` |
+| `docente`     | `123`      | `TEACHER` | —                | `/teacher`                |
+| `admin`       | `123`      | `ADMIN`   | —                | `/admin`                  |
 
-`/student-reinforcement` reutiliza el dashboard aprobado. La interfaz de acompañamiento escolar sigue siendo responsabilidad de la fase visual; mientras se integra, su ruta muestra un shell explícitamente provisional, aislado de reforzamiento. Docente y administrador también usan shells provisionales.
+`/student-reinforcement` reutiliza el dashboard aprobado. La interfaz de acompañamiento escolar sigue siendo responsabilidad de la fase visual; mientras se integra, su ruta muestra un shell explícitamente provisional, aislado de reforzamiento. Docente y administrador tienen sus portales visuales con datos simulados ([PORTAL_DOCENTE](PORTAL_DOCENTE.md), [PORTAL_ADMIN](PORTAL_ADMIN.md)).
 
 ## Contrato y rutas
 

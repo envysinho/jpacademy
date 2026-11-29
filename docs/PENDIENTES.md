@@ -1,6 +1,6 @@
 # Pendientes — EdTech Academy OS
 
-Lista única de trabajo pendiente. Estado del entorno: [`SETUP.md`](SETUP.md). Decisiones tomadas: [`DECISIONS.md`](DECISIONS.md). Última revisión: 2026-11-26.
+Lista única de trabajo pendiente. Estado del entorno: [`SETUP.md`](SETUP.md). Decisiones tomadas: [`DECISIONS.md`](DECISIONS.md). Última revisión: 2026-11-29.
 
 ## 1. Inmediato (entorno)
 
@@ -56,10 +56,17 @@ Cada una sigue el orden de `HANDOFF.md`.
   - [ ] Conectar los ítems del sidebar a rutas reales de Expo Router (hoy `DashboardScreen` guarda la sección activa en estado local).
   - [x] Portal docente visual (prototipo, datos simulados): Inicio, Aula en vivo, Estudiantes, Atenciones (Claude) + Evaluaciones y Estadísticas (Codex). Ver [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md).
   - [x] Portal docente con la línea 3D del alumno; flujos de atención y corrección verificados en el emulador.
+  - [x] Portal docente, revisión 2 ([`DOCENTE_UX_REVISION_2.md`](DOCENTE_UX_REVISION_2.md)): Inicio sin Promedio, directorios y colas en contenedor único, detalles independientes con «Volver», «Cargar más» y Estadísticas académicas/operativas separadas. Ver [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md) §8.
+  - [x] Portal docente, revisión 3 ([`DOCENTE_UX_REVISION_3.md`](DOCENTE_UX_REVISION_3.md)): Atenciones y Evaluaciones con cabecera de dos tarjetas, selector único y filas compactas; probado con 0, pocos y más de 100 registros. Ver [`PORTAL_DOCENTE.md`](PORTAL_DOCENTE.md) §9.
+  - [ ] Validar D-29: cabecera oculta durante la atención activa y disponibilidad solo visible (no editable) en Atenciones.
+  - [ ] Validar D-28: destino de «Ver actividad» (Historial general en Estudiantes) y orden de «Requieren atención» (orden de la cola).
+  - [ ] Paginación por cursor del API detrás de `usePagedList` (hoy bloques desde memoria).
   - [ ] Portal docente: vistas apiladas < 760 dp y tablet física (no verificadas).
   - [ ] Portal docente (diciembre): asignación de alumnos, FIFO/prioridad, especialidades, transferencias, eventos en tiempo real, chat real, Meet, evidencias reales, métricas definitivas.
   - [ ] Contrato docente: añadir al contrato compartido el tipo de motivo (`EXPLICIT`/`AI_ESCALATION`), el resultado de la atención y los datos de presentación que hoy viven en `mocks/teacherDemoSeed.ts`; las horas de `takeHelpRequest`/`resolveActiveAttention` son fijas en el servicio demo.
-  - [ ] Vista de administrador (hoy solo navegación provisional).
+  - [x] Panel de administrador visual (Fase 1, datos simulados, solo supervisión): Inicio, Estudiantes, Docentes, Atenciones, Evaluaciones, Estadísticas y Uso de IA y tokens. Ver [`PORTAL_ADMIN.md`](PORTAL_ADMIN.md).
+  - [ ] Administrador (Fase 2): responder las 10 decisiones de [`PORTAL_ADMIN.md`](PORTAL_ADMIN.md) §5, aprobar los criterios provisionales de §4, permisos y auditoría, registro real de consumo de IA, tarifas y proveedor, presupuesto/alertas persistentes.
+  - [ ] Administrador: verificar en tablet física, < 760 dp y las vistas no revisadas en pantalla (§7.1).
   - [ ] Migrar los colores fijos de `LoginScreen` a los tokens `brand` (ver [`ESTILO_VISUAL.md`](ESTILO_VISUAL.md) §9).
   - [ ] Revisar contraste del naranja del login (2,8:1, ver `ESTILO_VISUAL.md` §4).
   - [ ] Sustituir icono, splash e icono adaptativo de Expo por la marca.

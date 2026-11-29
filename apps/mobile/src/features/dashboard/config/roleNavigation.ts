@@ -1,5 +1,7 @@
 import {
   BookOpen,
+  Bot,
+  GraduationCap,
   Lightbulb,
   CalendarDays,
   ChartColumn,
@@ -85,7 +87,41 @@ export const roleNavigation: Record<DashboardRole, SidebarNavigationItem[]> = {
       label: 'Estadísticas',
     },
   ],
-  ADMIN: [{ icon: House, key: 'home', label: 'Inicio' }],
+  /** Panel de administrador (EdTech_Admin_Panel_Especificacion §2): siete módulos. */
+  ADMIN: [
+    { clay: { color: 'green', kind: 'monitor' }, icon: House, key: 'home', label: 'Inicio' },
+    {
+      clay: { color: 'orange', kind: 'student' },
+      icon: UsersRound,
+      key: 'students',
+      label: 'Estudiantes',
+    },
+    {
+      clay: { color: 'red', kind: 'teacher' },
+      icon: GraduationCap,
+      key: 'teachers',
+      label: 'Docentes',
+    },
+    {
+      clay: { color: 'green', kind: 'headset' },
+      icon: Headset,
+      key: 'attention',
+      label: 'Atenciones',
+    },
+    {
+      clay: { color: 'orange', kind: 'clipboard' },
+      icon: ClipboardCheck,
+      key: 'evaluations',
+      label: 'Evaluaciones',
+    },
+    {
+      clay: { color: 'red', kind: 'chart' },
+      icon: ChartColumn,
+      key: 'statistics',
+      label: 'Estadísticas',
+    },
+    { clay: { color: 'green', kind: 'ai' }, icon: Bot, key: 'ai', label: 'Uso de IA y tokens' },
+  ],
 };
 
 export const roleLabels: Record<DashboardRole, string> = {
